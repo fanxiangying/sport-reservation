@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.UserMapper">
+    <insert id="insert">
+        insert into s_user
+        (account,phone,password,real_name,nickname,status,is_deleted,create_time,update_time)
+        values(#{account},#{phone},#{password},#{realName},#{nickname},1,0,now(),now())
+    </insert>
+
+    <select id="login" resultType="com.fxy.pojo.User">
+        select * from s_user
+        <where>
+            (account=#{loginKey} or phone=#{loginKey})
+            and password=#{pwd}
+        </where>
+    </select>
+    <select id="selectByPhone" resultType="com.fxy.pojo.User">
+        select *
+        from s_user
+        where phone = #{phone}
+            and is_deleted = 0
+        limit 1
+    </select>
+    <select id="selectByAccount" resultType="com.fxy.pojo.User">
+        select *
+        from s_user
+        where account=#{account}
+            and is_deleted=0
+        limit 1
+    </select>
+</mapper>
