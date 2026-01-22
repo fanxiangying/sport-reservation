@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.VenueMapper">
+    <!--添加场馆-->
+    <insert id="add">
+        insert into s_venue
+        (name, type, address, open_time, close_time, intro, status, is_deleted, create_time, update_time)
+        values
+        (#{vo.name}, #{vo.type}, #{vo.address}, #{vo.openTime}, #{vo.closeTime}, #{vo.intro},
+        1, 0, now(), now())
+    </insert>
+    <update id="update">
+        update s_venue
+        <set>
+            <if test="vo.address != null and vo.address != ''">
+                address = #{vo.address},
+            </if>
+            <if test="vo.openTime != null and vo.openTime != ''">
+                open_time = #{vo.openTime},
+            </if>
+            <if test="vo.closeTime != null and vo.closeTime != ''">
+                close_time = #{vo.closeTime},
+            </if>
+            update_time = now()
+        </set>
+        where id = #{vo.id}
+        and is_deleted = 0
+    </update>
+    <update id="delete">
+        update s_venue
+        set is_deleted = 1,
+            update_time = now()
+        where id = #{id}
+          and is_deleted = 0
+    </update>
+    <!-- 查询总数 -->
+    <select id="queryVenueCount" resultType="java.lang.Integer">
+        select count(1)
+        from s_venue
+        where is_deleted = 0
+        <if test="vo != null and vo.name != null and vo.name != ''">
+            and name like concat('%', #{vo.name}, '%')
+        </if>
+        <if test="vo != null and vo.type != null">
+            and type = #{vo.type}
+        </if>
+        <if test="vo != null and vo.status != null">
+            and status = #{vo.status}
+        </if>
+        <!-- 3. 根据开放时间查询 -->
+        <if test="vo != null and vo.queryTime != null and vo.queryTime != ''">
+            and open_time <![CDATA[<=]]> #{vo.queryTime}
+            and close_time <![CDATA[>=]]> #{vo.queryTime}
+        </if>
+    </select>
+
+    <!-- 分页查询列表 -->
+    <select id="list" resultType="com.fxy.vo.VenueVO">
+        select
+        id,
+        name,
+        type,
+        address,
+        open_time as openTime,
+        close_time as closeTime,
+        intro,
+        status
+        from s_venue
+        where is_deleted = 0
+        <if test="vo != null and vo.name != null and vo.name != ''">
+            and name like concat('%', #{vo.name}, '%')
+        </if>
+        <if test="vo != null and vo.type != null">
+            and type = #{vo.type}
+        </if>
+        <if test="vo != null and vo.status != null">
+            and status = #{vo.status}
+        </if>
+        <!-- 3. 根据开放时间查询 -->
+        <if test="vo != null and vo.queryTime != null and vo.queryTime != ''">
+            and open_time <![CDATA[<=]]> #{vo.queryTime}
+            and close_time <![CDATA[>=]]> #{vo.queryTime}
+        </if>
+        order by id desc
+        limit #{start}, #{pageSize}
+    </select>
+    <!--场馆名字查重-->
+    <select id="countByName" resultType="java.lang.Integer">
+        select count(1)
+        from s_venue
+        where is_deleted = 0
+          and name = #{name}
+        limit 1
+    </select>
+</mapper>
