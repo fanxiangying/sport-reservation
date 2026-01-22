@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.CourtMapper">
+    <update id="update">
+        update s_court
+        <set>
+            <if test="vo.pricePerSlot != null">
+                price_per_slot = #{vo.pricePerSlot},
+            </if>
+            <if test="vo.status != null">
+                status = #{vo.status},
+            </if>
+            update_time = now()
+        </set>
+        where id = #{vo.id}
+        and is_deleted = 0
+    </update>
+
+    <update id="delete">
+        update s_court
+        set is_deleted = 1,
+            update_time = now()
+        where id = #{id}
+          and is_deleted = 0
+    </update>
+
+    <select id="list" resultType="com.fxy.vo.CourtVO">
+        select
+        c.id,
+        c.venue_id as venueId,
+        v.name as venueName,
+        c.code,
+        c.name,
+        c.type,
+        c.price_per_slot as pricePerSlot,
+        c.status
+        from s_court c
+        left join s_venue v on v.id = c.venue_id and v.is_deleted = 0
+        where c.is_deleted = 0
+        <if test="vo != null and vo.venueId != null">
+            and c.venue_id = #{vo.venueId}
+        </if>
+        <if test="vo != null and vo.name != null and vo.name != ''">
+            and c.name like concat('%', #{vo.name}, '%')
+        </if>
+        <if test="vo != null and vo.type != null">
+            and c.type = #{vo.type}
+        </if>
+        <if test="vo != null and vo.status != null">
+            and c.status = #{vo.status}
+        </if>
+        <if test="vo != null and vo.code != null and vo.code != ''">
+            and c.code = #{vo.code}
+        </if>
+        <if test="vo != null and vo.minPrice != null">
+            and c.price_per_slot <![CDATA[>=]]> #{vo.minPrice}
+        </if>
+        <if test="vo != null and vo.maxPrice != null">
+            and c.price_per_slot <![CDATA[<=]]> #{vo.maxPrice}
+        </if>
+        order by c.id desc
+        limit #{start}, #{pageSize}
+    </select>
+
+    <select id="queryCourtCount" resultType="java.lang.Integer">
+        select count(1)
+        from s_court c
+        left join s_venue v on v.id = c.venue_id and v.is_deleted = 0
+        where c.is_deleted = 0
+        <if test="vo != null and vo.venueId != null">
+            and c.venue_id = #{vo.venueId}
+        </if>
+        <if test="vo != null and vo.name != null and vo.name != ''">
+            and c.name like concat('%', #{vo.name}, '%')
+        </if>
+        <if test="vo != null and vo.type != null">
+            and c.type = #{vo.type}
+        </if>
+        <if test="vo != null and vo.status != null">
+            and c.status = #{vo.status}
+        </if>
+        <if test="vo != null and vo.code != null and vo.code != ''">
+            and c.code = #{vo.code}
+        </if>
+        <if test="vo != null and vo.minPrice != null">
+            and c.price_per_slot <![CDATA[>=]]> #{vo.minPrice}
+        </if>
+        <if test="vo != null and vo.maxPrice != null">
+            and c.price_per_slot <![CDATA[<=]]> #{vo.maxPrice}
+        </if>
+    </select>
+
+    <select id="countByCodeOrName" resultType="java.lang.Integer">
+        select count(1)
+        from s_court
+        where is_deleted = 0
+          and venue_id = #{venueId}
+          and (code = #{code} or name = #{name})
+    </select>
+
+    <insert id="add">
+        insert into s_court
+        (venue_id, code, name, type, price_per_slot, status,
+         is_deleted, create_time, update_time)
+        values
+            (#{vo.venueId},
+             #{vo.code},
+             #{vo.name},
+             #{vo.type},
+             #{vo.pricePerSlot},
+             #{vo.status},
+             0,
+             now(),
+             now())
+    </insert>
+</mapper>
