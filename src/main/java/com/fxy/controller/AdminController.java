@@ -3,8 +3,10 @@ package com.fxy.controller;
 import com.fxy.dto.ResponseDTO;
 import com.fxy.mapper.AdminMapper;
 import com.fxy.service.AdminService;
+import com.fxy.service.ReservationService;
 import com.fxy.util.Md5;
 import com.fxy.vo.AdminVO;
+import com.fxy.vo.ReservationVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,6 +18,8 @@ public class AdminController {
     private AdminMapper adminMapper;
     @Autowired
     private AdminService adminService;
+    @Autowired
+    private ReservationService reservationService;
     //管理员登录
     @RequestMapping("/login")
     public ResponseDTO login(String account, String pwd){
@@ -29,4 +33,21 @@ public class AdminController {
     public ResponseDTO updatePwd(AdminVO adminVO){
         return adminService.updatePwd(adminVO);
     }
+
+    // 管理端预约管理
+    @RequestMapping("/reservation/page")
+    public ResponseDTO reservationPage(ReservationVO vo){
+        return reservationService.adminPage(vo);
+    }
+
+    @RequestMapping("/reservation/detail")
+    public ResponseDTO reservationDetail(Long id){
+        return reservationService.adminDetail(id);
+    }
+
+    @RequestMapping("/reservation/forceCancel")
+    public ResponseDTO reservationForceCancel(Long id, String reason){
+        return reservationService.adminCancel(id, reason);
+    }
+
 }

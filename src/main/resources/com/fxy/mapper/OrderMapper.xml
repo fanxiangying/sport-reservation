@@ -31,6 +31,8 @@
         select
             id,
             order_no as orderNo,
+            reservation_id as reservationId,
+            user_id as userId,
             amount,
             pay_status as payStatus
         from s_order
@@ -38,4 +40,127 @@
           and order_no = #{orderNo}
             limit 1
     </select>
+
+    <select id="queryCountMy" resultType="java.lang.Integer">
+        select count(1)
+        from s_order
+        where is_deleted = 0
+        and user_id = #{userId}
+        <if test="payStatus != null">
+            and pay_status = #{payStatus}
+        </if>
+    </select>
+
+    <select id="myPage" resultType="java.util.HashMap">
+        select
+        o.id,
+        o.order_no as orderNo,
+        o.reservation_id as reservationId,
+        o.amount,
+        o.pay_method as payMethod,
+        o.pay_status as payStatus,
+        o.pay_time as payTime,
+        o.close_time as closeTime,
+        o.close_reason as closeReason,
+        o.create_time as createTime,
+        r.reservation_no as reservationNo,
+        r.status as reservationStatus,
+        r.slot_date as slotDate,
+        v.name as venueName,
+        c.name as courtName,
+        v.address as venueAddress
+        from s_order o
+        left join s_reservation r on r.id = o.reservation_id and r.is_deleted = 0
+        left join s_venue v on v.id = r.venue_id and v.is_deleted = 0
+        left join s_court c on c.id = r.court_id and c.is_deleted = 0
+        where o.is_deleted = 0
+        and o.user_id = #{userId}
+        <if test="payStatus != null">
+            and o.pay_status = #{payStatus}
+        </if>
+        order by o.id desc
+        limit #{start}, #{pageSize}
+    </select>
+
+    <select id="getDetail" resultType="java.util.HashMap">
+        select
+            o.id,
+            o.order_no as orderNo,
+            o.reservation_id as reservationId,
+            o.user_id as userId,
+            o.amount,
+            o.pay_method as payMethod,
+            o.pay_status as payStatus,
+            o.pay_time as payTime,
+            o.close_time as closeTime,
+            o.close_reason as closeReason,
+            o.create_time as createTime,
+            r.reservation_no as reservationNo,
+            r.status as reservationStatus,
+            r.slot_date as slotDate,
+            v.name as venueName,
+            v.address as venueAddress,
+            c.name as courtName
+        from s_order o
+                 left join s_reservation r on r.id = o.reservation_id and r.is_deleted = 0
+                 left join s_venue v on v.id = r.venue_id and v.is_deleted = 0
+                 left join s_court c on c.id = r.court_id and c.is_deleted = 0
+        where o.is_deleted = 0
+          and o.order_no = #{orderNo}
+          and o.user_id = #{userId}
+            limit 1
+    </select>
+
+    <update id="markPaid">
+        update s_order
+        set pay_status = 1,
+        pay_time = now(),
+        pay_method = 2,
+        update_time = now()
+        <if test="tradeNo != null and tradeNo != ''">
+            , trade_no = #{tradeNo}
+        </if>
+        where is_deleted = 0
+        and order_no = #{orderNo}
+        and pay_status = 0
+    </update>
+
+    <select id="getPayableOrder" resultType="java.util.HashMap">
+        select
+            id,
+            order_no as orderNo,
+            reservation_id as reservationId,
+            user_id as userId,
+            amount,
+            pay_status as payStatus
+        from s_order
+        where is_deleted = 0
+          and order_no = #{orderNo}
+          and user_id = #{userId}
+          and pay_status = 0
+            limit 1
+    </select>
+
+
+    <!-- 支付成功后：预约状态 0 -> 1（已预约/待使用） -->
+    <update id="markReservedAfterPay">
+        update s_reservation
+        set status = 1,
+            update_time = now()
+        where id = #{id}
+          and is_deleted = 0
+          and status = 0
+    </update>
+
+    <update id="markPaidByReturn">
+        update s_order
+        set pay_status = 1,
+            pay_time = now(),
+            pay_method = 2,
+            update_time = now()
+        where is_deleted = 0
+          and order_no = #{orderNo}
+          and pay_status = 0
+    </update>
+
 </mapper>

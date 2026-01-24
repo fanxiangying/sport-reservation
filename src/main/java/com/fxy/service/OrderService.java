@@ -1,9 +1,14 @@
 package com.fxy.service;
 
 import com.fxy.dto.ResponseDTO;
-import org.springframework.stereotype.Service;
+import java.util.HashMap;
 
-@Service
 public interface OrderService {
     ResponseDTO createByReservation(Long reservationId, Long userId);
+    ResponseDTO myPage(Long userId, Integer payStatus, Integer currentPage, Integer pageSize);
+    ResponseDTO detail(String orderNo, Long userId);
+
+    HashMap<String, Object> getPayableOrder(String orderNo, Long userId);
+    // return 回调直接改库
+    void markPaidByReturn(String orderNo);
 }

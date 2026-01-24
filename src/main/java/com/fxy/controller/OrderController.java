@@ -20,4 +20,17 @@ public class OrderController {
     public ResponseDTO createByReservation(Long reservationId, Long userId) {
         return orderService.createByReservation(reservationId, userId);
     }
+
+    //我的订单分页
+    @RequestMapping("/myPage")
+    public ResponseDTO myPage(Long userId, Integer payStatus, Integer currentPage, Integer pageSize) {
+        return orderService.myPage(userId, payStatus, currentPage, pageSize);
+    }
+
+    //订单详情
+    @RequestMapping("/detail")
+    public ResponseDTO detail(String orderNo, Long userId) {
+        return orderService.detail(orderNo, userId);
+    }
+
 }

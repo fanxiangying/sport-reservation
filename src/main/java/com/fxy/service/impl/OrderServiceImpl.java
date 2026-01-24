@@ -1,5 +1,6 @@
 package com.fxy.service.impl;
 
+import com.alibaba.fastjson.JSONObject;
 import com.fxy.dto.ResponseDTO;
 import com.fxy.mapper.CourtMapper;
 import com.fxy.mapper.OrderMapper;
@@ -7,6 +8,8 @@ import com.fxy.mapper.ReservationMapper;
 import com.fxy.service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -85,4 +88,96 @@ public class OrderServiceImpl implements OrderService {
         int r = new Random().nextInt(9000) + 1000;
         return "O" + ts + r;
     }
+
+    @Override
+    public ResponseDTO myPage(Long userId, Integer payStatus, Integer currentPage, Integer pageSize) {
+        if (userId == null) return ResponseDTO.error("userId不能为空");
+        int cp = (currentPage == null || currentPage < 1) ? 1 : currentPage;
+        int ps = (pageSize == null || pageSize < 1) ? 10 : pageSize;
+        int start = (cp - 1) * ps;
+        Integer total = orderMapper.queryCountMy(userId, payStatus);
+        java.util.List<java.util.HashMap<String,Object>> list = orderMapper.myPage(userId, payStatus, start, ps);
+        java.util.Map<String,Object> data = new java.util.HashMap<>();
+        data.put("total", total == null ? 0 : total);
+        data.put("list", list);
+        return ResponseDTO.success(data);
+    }
+
+    @Override
+    public ResponseDTO detail(String orderNo, Long userId) {
+        if (!org.springframework.util.StringUtils.hasText(orderNo)) return ResponseDTO.error("orderNo不能为空");
+        if (userId == null) return ResponseDTO.error("userId不能为空");
+        HashMap<String,Object> o = orderMapper.getDetail(orderNo, userId);
+        if (o == null) return ResponseDTO.error("订单不存在");
+        // 附带时间段列表（复用你已有 reservationMapper.getDetailSlots）
+        Object reservationIdObj = o.get("reservationId");
+        if (reservationIdObj != null) {
+            Long rid = Long.parseLong(reservationIdObj.toString());
+            java.util.List<com.fxy.vo.SlotVO> slots = reservationMapper.getDetailSlots(rid);
+            o.put("slotList", slots);
+        }
+        return ResponseDTO.success(o);
+    }
+    public HashMap<String,Object> getPayableOrder(String orderNo, Long userId){
+        return orderMapper.getPayableOrder(orderNo, userId);
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public void handleAlipaySuccess(String orderNo, String tradeNo, String totalAmount) {
+        if (!org.springframework.util.StringUtils.hasText(orderNo)) return;
+        // 1) 查订单
+        HashMap<String, Object> order = orderMapper.getByOrderNo(orderNo);
+        if (order == null || order.get("id") == null) return;
+        // 2) 已支付则直接返回（幂等）
+        Object ps = order.get("payStatus");
+        if (ps != null && Integer.parseInt(ps.toString()) == 1) {
+            return;
+        }
+        // 3) 可选：校验金额一致（防篡改/安全）
+        // 沙箱阶段可先不严格；严格写法：比较 BigDecimal
+        // BigDecimal dbAmount = new BigDecimal(order.get("amount").toString());
+        // BigDecimal notifyAmount = new BigDecimal(totalAmount);
+        // if (dbAmount.compareTo(notifyAmount) != 0) throw new RuntimeException("金额不一致");
+        // 4) 更新订单为已支付（只有 pay_status=0 才会更新）
+        // 1️⃣ 更新订单支付状态
+        int a = orderMapper.markPaid(orderNo);
+        System.out.println("markPaid rows=" + a + ", orderNo=" + orderNo);
+// 2️⃣ 取 reservationId
+        Object ridObj = order.get("reservationId");
+        if (ridObj == null) {
+            System.out.println("reservationId is null, skip reservation update");
+            return;
+        }
+        Long reservationId = Long.parseLong(ridObj.toString());
+// 3️⃣ 更新预约状态
+        int b = reservationMapper.markReservedAfterPay(reservationId);
+        System.out.println("markReservedAfterPay rows=" + b + ", reservationId=" + reservationId);
+
+    }
+
+    @Override
+    @Transactional // 建议保留，保证订单与预约同时成功（你不想用也可以删，但不推荐）
+    public void markPaidByReturn(String orderNo) {
+        if (!StringUtils.hasText(orderNo)) return;
+        // 1) 查订单
+        HashMap<String, Object> order = orderMapper.getByOrderNo(orderNo);
+        if (order == null || order.get("id") == null) return;
+        // 2) 幂等：已支付则直接返回
+        Object ps = order.get("payStatus");
+        if (ps != null && Integer.parseInt(ps.toString()) == 1) {
+            return;
+        }
+        // 3) 更新订单为已支付（只更新 pay_status=0 的）
+        int a = orderMapper.markPaidByReturn(orderNo);
+        System.out.println("markPaidByReturn rows=" + a + ", orderNo=" + orderNo);
+        // 4) 更新预约状态 0->1
+        Object ridObj = order.get("reservationId");
+        if (ridObj != null) {
+            Long reservationId = Long.parseLong(ridObj.toString());
+            int b = reservationMapper.markReservedAfterPay(reservationId);
+            System.out.println("markReservedAfterPay rows=" + b + ", reservationId=" + reservationId);
+        }
+    }
+
 }

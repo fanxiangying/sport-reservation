@@ -341,4 +341,15 @@
           and is_deleted = 0
     </update>
 
+    <update id="markReservedAfterPay">
+        update s_reservation
+        set status = 1,
+            update_time = now()
+        where is_deleted = 0
+          and id = #{id}
+          and status = 0
+    </update>
+
+
+
 </mapper>
