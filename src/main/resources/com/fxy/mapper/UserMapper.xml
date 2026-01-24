@@ -22,11 +22,81 @@
             and is_deleted = 0
         limit 1
     </select>
+
     <select id="selectByAccount" resultType="com.fxy.pojo.User">
         select *
         from s_user
         where account=#{account}
             and is_deleted=0
         limit 1
+    </select>
+
+    <select id="getById" resultType="java.util.HashMap">
+        select
+            id,
+            account,
+            phone,
+            password,
+            nickname,
+            real_name as realName,
+            avatar_url as avatarUrl,
+            status,
+            last_login_time as lastLoginTime,
+            is_deleted as isDeleted
+        from s_user
+        where id = #{id}
+            limit 1
+    </select>
+
+    <select id="checkOldPassword" resultType="int">
+        select count(1)
+        from s_user
+        where id = #{id}
+          and password = #{password}
+          and is_deleted = 0
+    </select>
+
+    <update id="updatePassword">
+        update s_user
+        set password = #{password},
+            update_time = now()
+        where id = #{id}
+          and is_deleted = 0
+    </update>
+
+    <update id="updateProfile">
+        update s_user
+        <set>
+            <if test="vo.nickname != null and vo.nickname != ''">
+                nickname = #{vo.nickname},
+            </if>
+            <if test="vo.realName != null and vo.realName != ''">
+                real_name = #{vo.realName},
+            </if>
+            <if test="vo.avatarUrl != null and vo.avatarUrl != ''">
+                avatar_url = #{vo.avatarUrl},
+            </if>
+            update_time = now()
+        </set>
+        where id = #{vo.id}
+        and is_deleted = 0
+    </update>
+
+    <select id="getProfileById" resultType="com.fxy.vo.UserVO">
+        select
+            id,
+            account,
+            phone,
+            nickname,
+            real_name as realName,
+            avatar_url as avatarUrl,
+            status,
+            last_login_time as lastLoginTime,
+            create_time as createTime,
+            update_time as updateTime
+        from s_user
+        where id = #{id}
+          and is_deleted = 0
+            limit 1
     </select>
 </mapper>

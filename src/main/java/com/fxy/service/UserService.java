@@ -10,4 +10,10 @@ public interface UserService {
     ResponseDTO login(String loginKey, String pwd);
     //注册
     ResponseDTO register(UserVO userVO);
+    //改密码
+    ResponseDTO changePassword(Integer id, String oldPwd, String newPwd);
+    //改资料
+    ResponseDTO updateProfile(UserVO vo);
+    //传头像
+    ResponseDTO uploadAvatar(org.springframework.web.multipart.MultipartFile file);
 }

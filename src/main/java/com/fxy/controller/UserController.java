@@ -6,8 +6,10 @@ import com.fxy.util.ImageCodeUtils;
 import com.fxy.util.Md5;
 import com.fxy.vo.UserVO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
@@ -61,5 +63,22 @@ public class UserController {
     @RequestMapping("/register")
     public ResponseDTO register(UserVO userVO){
         return userService.register(userVO);
+    }
+
+    //改密码
+    @RequestMapping("/updatePwd")
+    public ResponseDTO updatePwd(Integer id, String oldPwd, String newPwd) {
+        return userService.changePassword(id, oldPwd, newPwd);
+    }
+
+    // 修改个人资料（昵称/真实姓名/头像）
+    @RequestMapping("/updateProfile")
+    public ResponseDTO updateProfile(@RequestBody UserVO vo) {
+        return userService.updateProfile(vo);
+    }
+    //上传头像
+    @RequestMapping("/uploadAvatar")
+    public ResponseDTO uploadAvatar(MultipartFile file) {
+        return userService.uploadAvatar(file);
     }
 }
