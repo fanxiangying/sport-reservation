@@ -59,7 +59,7 @@
         <if test="vo != null and vo.maxPrice != null">
             and c.price_per_slot <![CDATA[<=]]> #{vo.maxPrice}
         </if>
-        order by c.id desc
+        order by c.id
         limit #{start}, #{pageSize}
     </select>
 
@@ -114,4 +114,25 @@
              now(),
              now())
     </insert>
+
+    <select id="getById" resultType="java.util.HashMap">
+        select
+            id,
+            venue_id as venueId,
+            price_per_slot as pricePerSlot,
+            status,
+            is_deleted as isDeleted
+        from s_court
+        where id = #{id}
+            limit 1
+    </select>
+
+    <select id="selectPricePerSlot" resultType="java.math.BigDecimal">
+        select price_per_slot
+        from s_court
+        where id = #{id}
+          and is_deleted = 0
+            limit 1
+    </select>
+
 </mapper>
