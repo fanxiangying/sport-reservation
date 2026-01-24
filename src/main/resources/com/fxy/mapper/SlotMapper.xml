@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.SlotMapper">
+    <select id="queryCount" resultType="java.lang.Integer">
+        select count(1)
+        from s_slot
+        where is_deleted = 0
+        <if test="vo != null and vo.venueId != null">
+            and venue_id = #{vo.venueId}
+        </if>
+        <if test="vo != null and vo.courtId != null">
+            and court_id = #{vo.courtId}
+        </if>
+        <if test="vo != null and vo.slotDate != null and vo.slotDate != ''">
+            and slot_date = #{vo.slotDate}
+        </if>
+        <if test="vo != null and vo.status != null">
+            and status = #{vo.status}
+        </if>
+    </select>
+
+    <select id="list" resultType="com.fxy.vo.SlotVO">
+        select
+        id,
+        venue_id as venueId,
+        court_id as courtId,
+        slot_date as slotDate,
+        start_time as startTime,
+        end_time as endTime,
+        status,
+        lock_reservation_id as lockReservationId,
+        lock_expire_time as lockExpireTime
+        from s_slot
+        where is_deleted = 0
+        <if test="vo != null and vo.venueId != null">
+            and venue_id = #{vo.venueId}
+        </if>
+        <if test="vo != null and vo.courtId != null">
+            and court_id = #{vo.courtId}
+        </if>
+        <if test="vo != null and vo.slotDate != null and vo.slotDate != ''">
+            and slot_date = #{vo.slotDate}
+        </if>
+        <if test="vo != null and vo.status != null">
+            and status = #{vo.status}
+        </if>
+        order by slot_date desc, start_time asc
+        limit #{start}, #{pageSize}
+    </select>
+
+    <select id="getById" resultType="com.fxy.vo.SlotVO">
+        select
+            id,
+            venue_id as venueId,
+            court_id as courtId,
+            slot_date as slotDate,
+            start_time as startTime,
+            end_time as endTime,
+            status,
+            lock_reservation_id as lockReservationId,
+            lock_expire_time as lockExpireTime
+        from s_slot
+        where id = #{id}
+          and is_deleted = 0
+        limit 1
+    </select>
+
+    <!-- 新增 -->
+    <insert id="add">
+        insert into s_slot
+        (venue_id, court_id, slot_date, start_time, end_time, status,
+         lock_reservation_id, lock_expire_time, is_deleted, create_time, update_time)
+        values
+            (#{vo.venueId}, #{vo.courtId}, #{vo.slotDate}, #{vo.startTime}, #{vo.endTime}, #{vo.status},
+             null, null, 0, now(), now())
+    </insert>
+
+    <!-- 修改（只改 start/end/status） -->
+    <update id="update">
+        update s_slot
+        <set>
+            <if test="vo.startTime != null and vo.startTime != ''">
+                start_time = #{vo.startTime},
+            </if>
+            <if test="vo.endTime != null and vo.endTime != ''">
+                end_time = #{vo.endTime},
+            </if>
+            <if test="vo.status != null">
+                status = #{vo.status},
+            </if>
+            update_time = now()
+        </set>
+        where id = #{vo.id}
+        and is_deleted = 0
+    </update>
+
+    <!-- 逻辑删除 -->
+    <update id="logicDelete">
+        update s_slot
+        set is_deleted = 1,
+            update_time = now()
+        where id = #{id}
+          and is_deleted = 0
+    </update>
+
+    <!-- 冲突校验：新增（同场地同日期） -->
+    <select id="countConflictOnAdd" resultType="java.lang.Integer">
+        select count(1)
+        from s_slot
+        where is_deleted = 0
+          and venue_id = #{vo.venueId}
+          and court_id = #{vo.courtId}
+          and slot_date = #{vo.slotDate}
+          and start_time <![CDATA[<]]> #{vo.endTime}
+          and end_time <![CDATA[>]]> #{vo.startTime}
+    </select>
+
+    <!-- 冲突校验：修改（排除自身id） -->
+    <select id="countConflictOnUpdate" resultType="java.lang.Integer">
+        select count(1)
+        from s_slot
+        where is_deleted = 0
+          and venue_id = #{vo.venueId}
+          and court_id = #{vo.courtId}
+          and slot_date = #{vo.slotDate}
+          and id <![CDATA[<>]]> #{vo.id}
+          and start_time <![CDATA[<]]> #{vo.endTime}
+          and end_time <![CDATA[>]]> #{vo.startTime}
+    </select>
+
+    <select id="countExactExists" resultType="java.lang.Integer">
+        select count(1)
+        from s_slot
+        where is_deleted = 0
+          and venue_id = #{venueId}
+          and court_id = #{courtId}
+          and slot_date = #{slotDate}
+          and start_time = #{startTime}
+          and end_time = #{endTime}
+    </select>
+
+    <select id="availableList" resultType="java.util.HashMap">
+        select
+        id,
+        start_time as startTime,
+        end_time as endTime,
+        status,
+        lock_expire_time as lockExpireTime
+        from s_slot
+        where is_deleted = 0
+        and venue_id = #{venueId}
+        and court_id = #{courtId}
+        and slot_date = #{slotDate}
+        and (
+        status = 1
+        or (status = 3 and lock_expire_time is not null and lock_expire_time <![CDATA[<]]> now())
+        <if test="includeLocked != null and includeLocked == 1">
+            or status = 3
+        </if>
+        )
+        order by start_time asc
+    </select>
+    <select id="getVenueOpenCloseTime" resultType="java.util.HashMap">
+        select
+            open_time as openTime,
+            close_time as closeTime
+        from s_venue
+        where id = #{venueId}
+          and is_deleted = 0
+        limit 1
+    </select>
+
+    <select id="daySlotList" resultType="java.util.HashMap">
+        select
+            id,
+            start_time as startTime,
+            end_time as endTime,
+            status,
+            lock_expire_time as lockExpireTime,
+            case
+                when status = 1 then 1
+                when status = 3 and lock_expire_time is not null and lock_expire_time <![CDATA[<]]> now() then 1
+                else 0
+                end as canBook
+        from s_slot
+        where is_deleted = 0
+          and venue_id = #{venueId}
+          and court_id = #{courtId}
+          and slot_date = #{slotDate}
+        order by start_time asc
+    </select>
+
+    <select id="countMatchVenueCourtDate" resultType="java.lang.Integer">
+        select count(1)
+        from s_slot
+        where is_deleted = 0
+        and venue_id = #{venueId}
+        and court_id = #{courtId}
+        and slot_date = #{slotDate}
+        and id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
+    <update id="lockSlots">
+        update s_slot
+        set status = 3,
+        lock_reservation_id = #{reservationId},
+        lock_expire_time = #{expireTime},
+        update_time = now()
+        where is_deleted = 0
+        and id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+        and (
+        status = 1
+        or (status = 3 and lock_expire_time is not null and lock_expire_time <![CDATA[<]]> now())
+        )
+    </update>
+
+    <select id="listByIds" resultType="java.util.HashMap">
+        select
+        id,
+        venue_id as venueId,
+        court_id as courtId,
+        slot_date as slotDate,
+        start_time as startTime,
+        end_time as endTime,
+        status,
+        lock_expire_time as lockExpireTime,
+        is_deleted as isDeleted
+        from s_slot
+        where id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
+    <!-- 统计：已过期且处于锁定状态(status=3)的slot数量 -->
+    <select id="countExpiredLockedSlots" resultType="java.lang.Integer">
+        select count(1)
+        from s_slot
+        where is_deleted = 0
+          and status = 3
+          and lock_expire_time is not null
+          and lock_expire_time <![CDATA[<]]> #{nowTime}
+    </select>
+
+    <!-- 解锁：把已过期且处于锁定状态(status=3)的slot恢复为可预约(status=1) -->
+    <update id="unlockExpiredSlots">
+        update s_slot
+        set status = 1,
+            lock_reservation_id = null,
+            lock_expire_time = null,
+            update_time = now()
+        where is_deleted = 0
+          and status = 3
+          and lock_expire_time is not null
+          and lock_expire_time <![CDATA[<]]> #{nowTime}
+    </update>
+
+    <update id="releaseByReservationId">
+        update s_slot
+        set status = 1,
+            lock_reservation_id = null,
+            lock_expire_time = null,
+            update_time = now()
+        where is_deleted = 0
+          and lock_reservation_id = #{reservationId}
+          and status = 3
+    </update>
+
+
+</mapper>
