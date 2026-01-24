@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.OrderMapper">
+    <!-- 幂等：一个 reservation 对应一笔订单（取最新一笔） -->
+    <select id="getByReservationId" resultType="java.util.HashMap">
+        select
+            id,
+            order_no as orderNo,
+            amount,
+            pay_status as payStatus
+        from s_order
+        where is_deleted = 0
+          and reservation_id = #{reservationId}
+        order by id desc
+            limit 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into s_order
+        (order_no, reservation_id, user_id, amount,
+         pay_method, pay_status, close_reason,
+         is_deleted, create_time, update_time)
+        values
+            (#{orderNo}, #{reservationId}, #{userId}, #{amount},
+             #{payMethod}, #{payStatus}, #{closeReason},
+             0, now(), now())
+    </insert>
+
+    <select id="getByOrderNo" resultType="java.util.HashMap">
+        select
+            id,
+            order_no as orderNo,
+            amount,
+            pay_status as payStatus
+        from s_order
+        where is_deleted = 0
+          and order_no = #{orderNo}
+            limit 1
+    </select>
+</mapper>
