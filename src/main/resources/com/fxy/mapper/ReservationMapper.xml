@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.ReservationMapper">
+    <insert id="batchInsertSlots">
+        insert into s_reservation_slot
+        (reservation_id, slot_id, price, create_time)
+        values
+        <foreach collection="slotIds" item="sid" separator=",">
+            (#{reservationId}, #{sid}, #{price}, now())
+        </foreach>
+    </insert>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="vo.id">
+        insert into s_reservation
+        (reservation_no, user_id, venue_id, court_id,
+         slot_date, reserve_date,
+         total_amount, status, remark,
+         is_deleted, create_time, update_time)
+        values
+            (#{vo.reservationNo}, #{vo.userId}, #{vo.venueId}, #{vo.courtId},
+             #{vo.slotDate}, #{vo.slotDate},
+             0.00, #{vo.status}, #{vo.remark},
+             0, now(), now())
+    </insert>
+
+    <select id="queryCountMy" resultType="java.lang.Integer">
+        select count(1)
+        from s_reservation r
+        where r.is_deleted = 0
+        and r.user_id = #{vo.userId}
+        <if test="vo.status != null">
+            and r.status = #{vo.status}
+        </if>
+    </select>
+
+    <select id="myPage" resultType="com.fxy.vo.ReservationVO">
+        select
+        r.id,
+        r.reservation_no as reservationNo,
+        r.user_id as userId,
+        r.venue_id as venueId,
+        r.court_id as courtId,
+        r.slot_date as slotDate,
+        r.reserve_date as reserveDate,
+        r.total_amount as totalAmount,
+        r.status,
+        r.remark,
+        r.create_time as createTime,
+        v.name as venueName,
+        c.name as courtName,
+        v.address as venueAddress
+        from s_reservation r
+        left join s_venue v on v.id = r.venue_id and v.is_deleted = 0
+        left join s_court c on c.id = r.court_id and c.is_deleted = 0
+        where r.is_deleted = 0
+        and r.user_id = #{vo.userId}
+        <if test="vo.status != null">
+            and r.status = #{vo.status}
+        </if>
+        order by r.create_time desc
+        limit #{start}, #{pageSize}
+    </select>
+
+    <!-- 预约详情：主信息（带场馆/场地名/地址），并校验只能看自己的 -->
+    <select id="getDetailBase" resultType="com.fxy.vo.ReservationVO">
+        select
+            r.id,
+            r.reservation_no as reservationNo,
+            r.user_id as userId,
+            r.venue_id as venueId,
+            r.court_id as courtId,
+            r.slot_date as slotDate,
+            r.reserve_date as reserveDate,
+            r.total_amount as totalAmount,
+            r.status,
+            r.remark,
+            r.cancel_time as cancelTime,
+            r.finish_time as finishTime,
+            r.create_time as createTime,
+            v.name as venueName,
+            v.address as venueAddress,
+            c.name as courtName
+        from s_reservation r
+                 left join s_venue v on v.id = r.venue_id and v.is_deleted = 0
+                 left join s_court c on c.id = r.court_id and c.is_deleted = 0
+        where r.is_deleted = 0
+          and r.id = #{id}
+          and r.user_id = #{userId}
+            limit 1
+    </select>
+
+    <!-- 预约详情：时间段列表（slotId + start/end + price） -->
+    <select id="getDetailSlots" resultType="com.fxy.vo.SlotVO">
+        select
+            s.id,
+            s.venue_id as venueId,
+            s.court_id as courtId,
+            s.slot_date as slotDate,
+            s.start_time as startTime,
+            s.end_time as endTime,
+            s.status,
+            s.lock_reservation_id as lockReservationId,
+            s.lock_expire_time as lockExpireTime,
+            rs.price as price
+        from s_reservation_slot rs
+                 inner join s_slot s on s.id = rs.slot_id and s.is_deleted = 0
+        where rs.reservation_id = #{reservationId}
+        order by s.start_time asc
+    </select>
+
+    <!-- 统计：超过 minutes 分钟仍待支付(status=0) 的预约数量 -->
+    <select id="countOverdueUnpaid" resultType="java.lang.Integer">
+        select count(1)
+        from s_reservation
+        where is_deleted = 0
+          and status = 0
+          and create_time <![CDATA[<]]> date_sub(#{nowTime}, interval #{minutes} minute)
+    </select>
+
+    <!-- 更新：超过 minutes 分钟仍待支付(status=0) 的预约 -> 已过期(status=4) -->
+    <update id="markOverdueUnpaidExpired">
+        update s_reservation
+        set status = 4,
+            cancel_time = #{nowTime},
+            update_time = #{nowTime}
+        where is_deleted = 0
+          and status = 0
+          and create_time <![CDATA[<]]> date_sub(#{nowTime}, interval #{minutes} minute)
+    </update>
+
+    <select id="getStatus" resultType="java.lang.Integer">
+        select r.status
+        from s_reservation r
+        where r.id = #{id}
+          and r.user_id = #{userId}
+          and r.is_deleted = 0
+            limit 1
+    </select>
+
+    <!-- 返回格式：YYYY-MM-DD HH:mm:ss -->
+    <select id="getStartDateTime" resultType="java.lang.String">
+        select date_format(
+                       str_to_date(concat(r.slot_date, ' ', min(s.start_time)), '%Y-%m-%d %H:%i:%s'),
+                       '%Y-%m-%d %H:%i:%s'
+               ) as startDateTime
+        from s_reservation r
+                 join s_reservation_slot rs on rs.reservation_id = r.id
+                 join s_slot s on s.id = rs.slot_id
+        where r.id = #{id}
+          and r.user_id = #{userId}
+          and r.is_deleted = 0
+        group by r.slot_date
+    </select>
+
+    <update id="cancel">
+        update s_reservation
+        set status = 3,
+            cancel_time = now(),
+            update_time = now()
+        where id = #{id}
+          and user_id = #{userId}
+          and is_deleted = 0
+          and status in (0, 1)
+    </update>
+
+    <!-- ===================== 管理端：分页统计 ===================== -->
+    <select id="queryCountAdmin" resultType="java.lang.Integer">
+        select count(1)
+        from s_reservation r
+        where r.is_deleted = 0
+        <if test="vo != null and vo.status != null">
+            and r.status = #{vo.status}
+        </if>
+        <if test="vo != null and vo.userId != null">
+            and r.user_id = #{vo.userId}
+        </if>
+        <if test="vo != null and vo.venueId != null">
+            and r.venue_id = #{vo.venueId}
+        </if>
+        <if test="vo != null and vo.courtId != null">
+            and r.court_id = #{vo.courtId}
+        </if>
+        <if test="vo != null and vo.reservationNo != null and vo.reservationNo != ''">
+            and r.reservation_no = #{vo.reservationNo}
+        </if>
+        <if test="vo != null and vo.slotDate != null and vo.slotDate != ''">
+            and r.slot_date = #{vo.slotDate}
+        </if>
+        <!-- ===== 新增：模糊筛选 ===== -->
+        <if test="vo != null and vo.userPhone != null and vo.userPhone != ''">
+            and u.phone like concat('%', #{vo.userPhone}, '%')
+        </if>
+        <if test="vo != null and vo.userNickname != null and vo.userNickname != ''">
+            and u.nickname like concat('%', #{vo.userNickname}, '%')
+        </if>
+        <if test="vo != null and vo.venueNameLike != null and vo.venueNameLike != ''">
+            and v.name like concat('%', #{vo.venueNameLike}, '%')
+        </if>
+    </select>
+
+    <!-- ===================== 管理端：分页列表 ===================== -->
+    <select id="adminPage" resultType="com.fxy.vo.ReservationVO">
+        select
+        r.id,
+        r.reservation_no as reservationNo,
+        r.user_id as userId,
+        r.venue_id as venueId,
+        r.court_id as courtId,
+        r.slot_date as slotDate,
+        r.reserve_date as reserveDate,
+        r.total_amount as totalAmount,
+        r.status,
+        r.cancel_time as cancelTime,
+        r.finish_time as finishTime,
+        r.remark,
+        r.create_time as createTime,
+        v.name as venueName,
+        v.address as venueAddress,
+        c.name as courtName
+        from s_reservation r
+        left join s_venue v on v.id = r.venue_id and v.is_deleted = 0
+        left join s_court c on c.id = r.court_id and c.is_deleted = 0
+        where r.is_deleted = 0
+        <if test="vo != null and vo.status != null">
+            and r.status = #{vo.status}
+        </if>
+        <if test="vo != null and vo.userId != null">
+            and r.user_id = #{vo.userId}
+        </if>
+        <if test="vo != null and vo.venueId != null">
+            and r.venue_id = #{vo.venueId}
+        </if>
+        <if test="vo != null and vo.courtId != null">
+            and r.court_id = #{vo.courtId}
+        </if>
+        <if test="vo != null and vo.reservationNo != null and vo.reservationNo != ''">
+            and r.reservation_no = #{vo.reservationNo}
+        </if>
+        <if test="vo != null and vo.slotDate != null and vo.slotDate != ''">
+            and r.slot_date = #{vo.slotDate}
+        </if>
+        <!-- ===== 新增：模糊筛选 ===== -->
+        <if test="vo != null and vo.userPhone != null and vo.userPhone != ''">
+            and u.phone like concat('%', #{vo.userPhone}, '%')
+        </if>
+        <if test="vo != null and vo.userNickname != null and vo.userNickname != ''">
+            and u.nickname like concat('%', #{vo.userNickname}, '%')
+        </if>
+        <if test="vo != null and vo.venueNameLike != null and vo.venueNameLike != ''">
+            and v.name like concat('%', #{vo.venueNameLike}, '%')
+        </if>
+        order by r.create_time desc
+        limit #{start}, #{pageSize}
+    </select>
+
+    <!-- ===================== 管理端：详情（主信息） ===================== -->
+    <select id="getAdminDetailBase" resultType="com.fxy.vo.ReservationVO">
+        select
+            r.id,
+            r.reservation_no as reservationNo,
+            r.user_id as userId,
+            r.venue_id as venueId,
+            r.court_id as courtId,
+            r.slot_date as slotDate,
+            r.reserve_date as reserveDate,
+            r.total_amount as totalAmount,
+            r.status,
+            r.cancel_time as cancelTime,
+            r.finish_time as finishTime,
+            r.remark,
+            r.create_time as createTime,
+            v.name as venueName,
+            v.address as venueAddress,
+            c.name as courtName
+        from s_reservation r
+                 left join s_venue v on v.id = r.venue_id and v.is_deleted = 0
+                 left join s_court c on c.id = r.court_id and c.is_deleted = 0
+        where r.is_deleted = 0
+          and r.id = #{id}
+            limit 1
+    </select>
+
+    <!-- ===================== 管理端：取状态（不校验userId） ===================== -->
+    <select id="getStatusById" resultType="java.lang.Integer">
+        select status
+        from s_reservation
+        where id = #{id}
+          and is_deleted = 0
+            limit 1
+    </select>
+
+    <!-- ===================== 管理端：强制取消（0/1 -> 3） ===================== -->
+    <update id="adminCancel">
+        update s_reservation
+        set status = 3,
+            cancel_time = now(),
+            update_time = now(),
+            remark = case
+                         when #{reason} is null or #{reason} = '' then remark
+                         else concat(ifnull(remark,''), ' [管理员取消] ', #{reason})
+                end
+        where id = #{id}
+          and is_deleted = 0
+          and status in (0, 1)
+    </update>
+
+    <!-- 订单生成用：只取必要字段 -->
+    <select id="getByIdBase" resultType="java.util.HashMap">
+        select
+            id,
+            user_id as userId,
+            court_id as courtId,
+            status,
+            is_deleted as isDeleted
+        from s_reservation
+        where id = #{id}
+            limit 1
+    </select>
+
+    <!-- 订单生成用：段数 -->
+    <select id="countSlotsByReservationId" resultType="java.lang.Integer">
+        select count(1)
+        from s_reservation_slot
+        where reservation_id = #{reservationId}
+    </select>
+
+    <!-- 订单生成用：回填每段单价（你现在 rs.price=0 就靠它修正） -->
+    <update id="updateReservationSlotPrice">
+        update s_reservation_slot
+        set price = #{price}
+        where reservation_id = #{reservationId}
+    </update>
+
+    <!-- 订单生成用：更新预约总金额 -->
+    <update id="updateTotalAmount">
+        update s_reservation
+        set total_amount = #{totalAmount},
+            update_time = now()
+        where id = #{id}
+          and is_deleted = 0
+    </update>
+
+</mapper>
