@@ -15,6 +15,7 @@ public class CourtController {
 
     @RequestMapping("/list")
     public ResponseDTO list(CourtVO vo) {
+        System.out.println("court list vo = " + vo);
         return courtService.list(vo);
     }
 
