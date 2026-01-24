@@ -82,7 +82,7 @@
             and open_time <![CDATA[<=]]> #{vo.queryTime}
             and close_time <![CDATA[>=]]> #{vo.queryTime}
         </if>
-        order by id desc
+        order by id
         limit #{start}, #{pageSize}
     </select>
     <!--场馆名字查重-->
