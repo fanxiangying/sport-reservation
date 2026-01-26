@@ -24,11 +24,13 @@ public interface OrderMapper {
                                                   @Param("pageSize") Integer pageSize);
     HashMap<String,Object> getDetail(@Param("orderNo") String orderNo, @Param("userId") Long userId);
 
-    Integer markPaid(@Param("orderNo") String orderNo);
+    int markPaid(@Param("orderNo") String orderNo,
+                 @Param("tradeNo") String tradeNo,
+                 @Param("payTime") String payTime);
+
 
     HashMap<String, Object> getPayableOrder(@Param("orderNo") String orderNo, @Param("userId") Long userId);
 
     int markPaidByReturn(@Param("orderNo") String orderNo);
     int markReservedAfterPay(@Param("id") Long reservationId);
-
 }

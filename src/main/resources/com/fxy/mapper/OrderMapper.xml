@@ -16,14 +16,12 @@
             limit 1
     </select>
 
-    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insert">
         insert into s_order
-        (order_no, reservation_id, user_id, amount,
-         pay_method, pay_status, close_reason,
+        (order_no, reservation_id, user_id, amount, pay_method, pay_status, close_reason,
          is_deleted, create_time, update_time)
         values
-            (#{orderNo}, #{reservationId}, #{userId}, #{amount},
-             #{payMethod}, #{payStatus}, #{closeReason},
+            (#{orderNo}, #{reservationId}, #{userId}, #{amount}, #{payMethod}, #{payStatus}, #{closeReason},
              0, now(), now())
     </insert>
 
@@ -114,16 +112,13 @@
     <update id="markPaid">
         update s_order
         set pay_status = 1,
-        pay_time = now(),
-        pay_method = 2,
-        update_time = now()
-        <if test="tradeNo != null and tradeNo != ''">
-            , trade_no = #{tradeNo}
-        </if>
+            pay_time = #{payTime},
+            update_time = now()
         where is_deleted = 0
-        and order_no = #{orderNo}
-        and pay_status = 0
+          and order_no = #{orderNo}
+          and pay_status = 0
     </update>
+
 
     <select id="getPayableOrder" resultType="java.util.HashMap">
         select

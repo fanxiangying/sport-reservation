@@ -273,5 +273,15 @@
           and status = 3
     </update>
 
+    <update id="confirmByReservationId">
+        update s_slot
+        set status = 3,
+            lock_expire_time = null,
+            update_time = now()
+        where is_deleted = 0
+          and status = 3
+          and lock_reservation_id = #{reservationId}
+    </update>
+
 
 </mapper>

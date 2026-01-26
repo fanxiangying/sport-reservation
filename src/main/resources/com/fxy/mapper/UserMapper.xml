@@ -99,4 +99,91 @@
           and is_deleted = 0
             limit 1
     </select>
+
+
+    <select id="list" resultType="com.fxy.vo.UserVO">
+        select
+        id,
+        account,
+        phone,
+        nickname,
+        real_name as realName,
+        avatar_url as avatarUrl,
+        status,
+        last_login_time as lastLoginTime,
+        create_time as createTime,
+        update_time as updateTime
+        from s_user
+        where is_deleted = 0
+        <if test="vo != null and vo.account != null and vo.account != ''">
+            and account = #{vo.account}
+        </if>
+        <if test="vo != null and vo.phone != null and vo.phone != ''">
+            and phone = #{vo.phone}
+        </if>
+        <if test="vo != null and vo.nickname != null and vo.nickname != ''">
+            and nickname like concat('%', #{vo.nickname}, '%')
+        </if>
+        <if test="vo != null and vo.realName != null and vo.realName != ''">
+            and real_name like concat('%', #{vo.realName}, '%')
+        </if>
+        <if test="vo != null and vo.status != null">
+            and status = #{vo.status}
+        </if>
+        order by id
+        limit #{start}, #{pageSize}
+    </select>
+
+    <select id="queryUserCount" resultType="java.lang.Integer">
+        select count(1)
+        from s_user
+        where is_deleted = 0
+        <if test="vo != null and vo.account != null and vo.account != ''">
+            and account = #{vo.account}
+        </if>
+        <if test="vo != null and vo.phone != null and vo.phone != ''">
+            and phone = #{vo.phone}
+        </if>
+        <if test="vo != null and vo.nickname != null and vo.nickname != ''">
+            and nickname like concat('%', #{vo.nickname}, '%')
+        </if>
+        <if test="vo != null and vo.realName != null and vo.realName != ''">
+            and real_name like concat('%', #{vo.realName}, '%')
+        </if>
+        <if test="vo != null and vo.status != null">
+            and status = #{vo.status}
+        </if>
+    </select>
+
+    <update id="updateStatus">
+        update s_user
+        set status = #{status},
+            update_time = now()
+        where id = #{id}
+          and is_deleted = 0
+    </update>
+
+    <update id="delete">
+        update s_user
+        set is_deleted = 1,
+            update_time = now()
+        where id = #{id}
+          and is_deleted = 0
+    </update>
+
+    <update id="updateByAdmin">
+        update s_user
+        <set>
+            <if test="vo.account != null and vo.account != ''">account = #{vo.account},</if>
+            <if test="vo.phone != null and vo.phone != ''">phone = #{vo.phone},</if>
+            <if test="vo.nickname != null and vo.nickname != ''">nickname = #{vo.nickname},</if>
+            <if test="vo.realName != null and vo.realName != ''">real_name = #{vo.realName},</if>
+            <if test="vo.avatarUrl != null and vo.avatarUrl != ''">avatar_url = #{vo.avatarUrl},</if>
+            <if test="vo.status != null">status = #{vo.status},</if>
+            update_time = now()
+        </set>
+        where id = #{vo.id}
+        and is_deleted = 0
+    </update>
+
 </mapper>

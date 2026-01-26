@@ -11,4 +11,5 @@ public interface OrderService {
     HashMap<String, Object> getPayableOrder(String orderNo, Long userId);
     // return 回调直接改库
     void markPaidByReturn(String orderNo);
+    void handleAlipaySuccess(String orderNo, String tradeNo, String totalAmount);
 }

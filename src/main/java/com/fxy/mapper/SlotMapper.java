@@ -54,4 +54,6 @@ public interface SlotMapper {
 
     // 取消/过期释放：按 reservationId 释放其占用/锁定的slot
     Integer releaseByReservationId(@Param("reservationId") Long reservationId);
+    int confirmByReservationId(@Param("reservationId") Long reservationId);
+
 }

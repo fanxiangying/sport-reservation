@@ -16,4 +16,7 @@ public interface ReservationService {
     ResponseDTO adminPage(ReservationVO vo);
     ResponseDTO adminDetail(Long id);
     ResponseDTO adminCancel(Long id,String reason);
+    //过期扫描
+    void expireUnpaidReservations(int expireMinutes);
+
 }

@@ -30,4 +30,19 @@ public interface UserMapper {
     Integer updateProfile(@Param("vo") UserVO vo);
     // 查询资料（返回给前端刷新 localStorage）
     UserVO getProfileById(@Param("id") Integer id);
+
+    //管理员管理用户
+    List<com.fxy.vo.UserVO> list(@Param("vo") com.fxy.vo.UserVO vo,
+                                 @Param("start") Integer start,
+                                 @Param("pageSize") Integer pageSize);
+
+    Integer queryUserCount(@Param("vo") com.fxy.vo.UserVO vo);
+
+    int updateStatus(@Param("id") Long id, @Param("status") Integer status);
+
+    int delete(@Param("id") Long id);
+
+    // 可选：管理员编辑用户（昵称/真实姓名/手机号/账号/状态等）
+    int updateByAdmin(@Param("vo") com.fxy.vo.UserVO vo);
+
 }

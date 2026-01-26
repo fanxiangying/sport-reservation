@@ -49,4 +49,6 @@ public interface ReservationMapper {
     Integer updateReservationSlotPrice(@Param("reservationId") Long reservationId,@Param("price") BigDecimal price);
     Integer updateTotalAmount(@Param("id") Long id,@Param("totalAmount") BigDecimal totalAmount);
     int markReservedAfterPay(@Param("id") Long id);
+
+    int expireUnpaidReservations(@Param("expireMinutes") int expireMinutes);
 }

@@ -350,6 +350,14 @@
           and status = 0
     </update>
 
-
+    <!-- 超时未支付 → 已过期 -->
+    <update id="expireUnpaidReservations">
+        update s_reservation
+        set status = 4,
+        update_time = now()
+        where is_deleted = 0
+        and status = 0
+        and create_time &lt; date_sub(now(), interval #{expireMinutes} minute)
+    </update>
 
 </mapper>

@@ -5,6 +5,7 @@ import com.fxy.dto.ResponseDTO;
 import com.fxy.mapper.CourtMapper;
 import com.fxy.mapper.OrderMapper;
 import com.fxy.mapper.ReservationMapper;
+import com.fxy.mapper.SlotMapper;
 import com.fxy.service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,8 @@ public class OrderServiceImpl implements OrderService {
     private ReservationMapper reservationMapper;
     @Autowired
     private CourtMapper courtMapper;
+    @Autowired
+    private SlotMapper slotMapper;
 
     @Override
     public ResponseDTO createByReservation(Long reservationId, Long userId) {
@@ -134,26 +137,23 @@ public class OrderServiceImpl implements OrderService {
         if (ps != null && Integer.parseInt(ps.toString()) == 1) {
             return;
         }
-        // 3) 可选：校验金额一致（防篡改/安全）
-        // 沙箱阶段可先不严格；严格写法：比较 BigDecimal
-        // BigDecimal dbAmount = new BigDecimal(order.get("amount").toString());
-        // BigDecimal notifyAmount = new BigDecimal(totalAmount);
-        // if (dbAmount.compareTo(notifyAmount) != 0) throw new RuntimeException("金额不一致");
-        // 4) 更新订单为已支付（只有 pay_status=0 才会更新）
         // 1️⃣ 更新订单支付状态
-        int a = orderMapper.markPaid(orderNo);
+        String payTime = java.time.LocalDateTime.now().toString().replace("T", " ");
+        int a = orderMapper.markPaid(orderNo, tradeNo, payTime);
         System.out.println("markPaid rows=" + a + ", orderNo=" + orderNo);
-// 2️⃣ 取 reservationId
+        // 2️⃣ 取 reservationId
         Object ridObj = order.get("reservationId");
         if (ridObj == null) {
             System.out.println("reservationId is null, skip reservation update");
             return;
         }
         Long reservationId = Long.parseLong(ridObj.toString());
-// 3️⃣ 更新预约状态
+        // 3️⃣ 更新预约状态
         int b = reservationMapper.markReservedAfterPay(reservationId);
         System.out.println("markReservedAfterPay rows=" + b + ", reservationId=" + reservationId);
-
+        // 6) 关键：slot 固化占用（lock_expire_time 置空，保持 status=3）
+        int c = slotMapper.confirmByReservationId(reservationId);
+        System.out.println("confirmByReservationId rows=" + c + ", reservationId=" + reservationId);
     }
 
     @Override

@@ -177,5 +177,40 @@ public class UserServiceImpl implements UserService {
         return ResponseDTO.success(data);
     }
 
+    @Override
+    public ResponseDTO page(UserVO vo) {
+        Integer currentPage = (vo.getCurrentPage() == null || vo.getCurrentPage() < 1) ? 1 : vo.getCurrentPage();
+        Integer pageSize = (vo.getPageSize() == null || vo.getPageSize() < 1) ? 10 : vo.getPageSize();
+        int start = (currentPage - 1) * pageSize;
+
+        Integer total = userMapper.queryUserCount(vo);
+        java.util.List<UserVO> list = userMapper.list(vo, start, pageSize);
+
+        java.util.HashMap<String, Object> data = new java.util.HashMap<>();
+        data.put("total", total == null ? 0 : total);
+        data.put("list", list);
+        return ResponseDTO.success(data);
+    }
+
+    @Override
+    public ResponseDTO updateStatus(Long id, Integer status) {
+        if (id == null || status == null) return ResponseDTO.error("参数错误");
+        int rows = userMapper.updateStatus(id, status);
+        return rows > 0 ? ResponseDTO.success() : ResponseDTO.error("更新失败");
+    }
+
+    @Override
+    public ResponseDTO delete(Long id) {
+        if (id == null) return ResponseDTO.error("参数错误");
+        int rows = userMapper.delete(id);
+        return rows > 0 ? ResponseDTO.success() : ResponseDTO.error("删除失败");
+    }
+
+    @Override
+    public ResponseDTO updateByAdmin(UserVO vo) {
+        if (vo == null || vo.getId() == null) return ResponseDTO.error("参数错误");
+        int rows = userMapper.updateByAdmin(vo);
+        return rows > 0 ? ResponseDTO.success() : ResponseDTO.error("修改失败");
+    }
 
 }

@@ -1,9 +1,11 @@
 package com.fxy.controller;
 
 import com.fxy.dto.ResponseDTO;
+import com.fxy.service.ReviewService;
 import com.fxy.service.UserService;
 import com.fxy.util.ImageCodeUtils;
 import com.fxy.util.Md5;
+import com.fxy.vo.ReviewVO;
 import com.fxy.vo.UserVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,6 +22,8 @@ import java.io.IOException;
 public class UserController {
     @Autowired
     private UserService userService;
+    @Autowired
+    private ReviewService reviewService;
 
     @RequestMapping("/login")
     public ResponseDTO login(String loginKey, String pwd, String code, HttpSession session){
@@ -81,4 +85,25 @@ public class UserController {
     public ResponseDTO uploadAvatar(MultipartFile file) {
         return userService.uploadAvatar(file);
     }
+
+    @RequestMapping("/page")
+    public ResponseDTO page(UserVO vo) {
+        return userService.page(vo);
+    }
+
+    @RequestMapping("/updateStatus")
+    public ResponseDTO updateStatus(Long id, Integer status) {
+        return userService.updateStatus(id, status);
+    }
+
+    @RequestMapping("/delete")
+    public ResponseDTO delete(Long id) {
+        return userService.delete(id);
+    }
+
+    @RequestMapping("/updateByAdmin")
+    public ResponseDTO updateByAdmin(@RequestBody UserVO vo) {
+        return userService.updateByAdmin(vo);
+    }
+
 }

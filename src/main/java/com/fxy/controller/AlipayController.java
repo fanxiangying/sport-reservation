@@ -85,17 +85,29 @@ public class AlipayController {
     @RequestMapping("/return")
     public void alipayReturn(HttpServletRequest request, HttpServletResponse response) throws Exception {
         String orderNo = request.getParameter("out_trade_no");
+        String tradeNo = request.getParameter("trade_no");
+        String totalAmount = request.getParameter("total_amount");
 
-        // 1) 直接改库（幂等）
-        if (orderNo != null && orderNo.trim().length() > 0) {
-            orderService.markPaidByReturn(orderNo.trim());
+        System.out.println("=== Alipay return ===");
+        System.out.println("orderNo=" + orderNo);
+        System.out.println("tradeNo=" + tradeNo);
+        System.out.println("totalAmount=" + totalAmount);
+
+        try {
+            if (orderNo != null && orderNo.trim().length() > 0) {
+                orderService.handleAlipaySuccess(orderNo.trim(), tradeNo, totalAmount);
+            }
+        } catch (Exception e) {
+            // 这里就是你 500 的真实原因
+            e.printStackTrace();
+        } finally {
+            // 无论成功失败都跳回前端
+            String frontendUrl = "http://localhost:8080/#/main/my-reservation";
+            response.sendRedirect(frontendUrl);
         }
-
-        // 2) 跳回前端（改成你实际的页面路由）
-        // 你现在“我的预约”页面路由是 /main/my-reservation（按你贴的 goMyReservation）
-        String frontendUrl = "http://localhost:8080/#/main/my-reservation";
-        response.sendRedirect(frontendUrl);
     }
+
+
 /**
  * @Description: 调用支付宝接口
  * @Param: [aliPay, response]

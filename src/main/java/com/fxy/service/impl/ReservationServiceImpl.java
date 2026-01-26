@@ -286,4 +286,16 @@ public class ReservationServiceImpl implements ReservationService {
         return ResponseDTO.success(data);
     }
 
+    @Override
+    @Transactional
+    public void expireUnpaidReservations(int expireMinutes) {
+        // 1) 先解锁 slot（按 lock_expire_time）
+        String nowTime = LocalDateTime.now().toString().replace("T", " ");
+        int b = slotMapper.unlockExpiredSlots(nowTime);
+        System.out.println("[ExpireJob] unlocked slots = " + b);
+        // 2) 再把超时未支付预约置为已过期
+        int a = reservationMapper.expireUnpaidReservations(expireMinutes);
+        System.out.println("[ExpireJob] expired reservations = " + a);
+    }
+
 }

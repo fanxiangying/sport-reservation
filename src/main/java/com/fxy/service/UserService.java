@@ -16,4 +16,11 @@ public interface UserService {
     ResponseDTO updateProfile(UserVO vo);
     //传头像
     ResponseDTO uploadAvatar(org.springframework.web.multipart.MultipartFile file);
+
+    //管理员操作
+    ResponseDTO page(UserVO vo);
+    ResponseDTO updateStatus(Long id, Integer status);
+    ResponseDTO delete(Long id);
+    ResponseDTO updateByAdmin(UserVO vo);
+
 }
