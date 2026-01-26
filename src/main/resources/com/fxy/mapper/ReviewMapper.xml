@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.ReviewMapper">
+    <select id="getReservationForReview" resultType="java.util.HashMap">
+        select
+            id,
+            user_id as userId,
+            venue_id as venueId,
+            court_id as courtId,
+            status,
+            is_deleted as isDeleted
+        from s_reservation
+        where id = #{reservationId}
+          and user_id = #{userId}
+            limit 1
+    </select>
+
+    <select id="countPaidOrder" resultType="java.lang.Integer">
+        select count(1)
+        from s_order
+        where is_deleted = 0
+          and reservation_id = #{reservationId}
+          and pay_status = 1
+    </select>
+
+    <select id="countReviewByReservationId" resultType="java.lang.Integer">
+        select count(1)
+        from s_review
+        where is_deleted = 0
+          and reservation_id = #{reservationId}
+    </select>
+
+    <insert id="insertReview">
+        insert into s_review
+        (reservation_id, user_id, venue_id, court_id, rating, content, is_deleted, create_time, update_time)
+        values
+            (#{reservationId}, #{userId}, #{venueId}, #{courtId}, #{rating}, #{content}, 0, now(), now())
+    </insert>
+
+    <update id="markReservationFinished">
+        update s_reservation
+        set status = 2,
+            finish_time = now(),
+            update_time = now()
+        where id = #{reservationId}
+          and is_deleted = 0
+          and status = 1
+    </update>
+
+    <select id="countPage" resultType="java.lang.Integer">
+        select count(1)
+        from s_review r
+        where r.is_deleted = 0
+        and r.venue_id = #{vo.venueId}
+        <if test="vo.courtId != null">
+            and r.court_id = #{vo.courtId}
+        </if>
+    </select>
+
+    <select id="page" resultType="java.util.HashMap">
+        select
+        r.id,
+        r.reservation_id as reservationId,
+        r.user_id as userId,
+        r.venue_id as venueId,
+        r.court_id as courtId,
+        r.rating,
+        r.content,
+        r.create_time as createTime,
+        u.nickname as nickname,
+        u.avatar_url as avatarUrl
+        from s_review r
+        left join s_user u on u.id = r.user_id and u.is_deleted = 0
+        where r.is_deleted = 0
+        and r.venue_id = #{vo.venueId}
+        <if test="vo.courtId != null">
+            and r.court_id = #{vo.courtId}
+        </if>
+
+        <choose>
+            <when test="vo.sort != null and vo.sort == 'timeAsc'">
+                order by r.create_time asc
+            </when>
+            <when test="vo.sort != null and vo.sort == 'ratingDesc'">
+                order by r.rating desc, r.create_time desc
+            </when>
+            <when test="vo.sort != null and vo.sort == 'ratingAsc'">
+                order by r.rating asc, r.create_time desc
+            </when>
+            <otherwise>
+                order by r.create_time desc
+            </otherwise>
+        </choose>
+        limit #{start}, #{pageSize}
+    </select>
+
+    <select id="countNotDeletedById" resultType="java.lang.Integer">
+        select count(1)
+        from s_review
+        where id = #{id}
+          and is_deleted = 0
+            limit 1
+    </select>
+
+    <update id="logicDelete">
+        update s_review
+        set is_deleted = 1,
+            update_time = now()
+        where id = #{id}
+          and is_deleted = 0
+    </update>
+
+    <!-- 首页：场馆评分摘要 count -->
+    <select id="venueSummaryCount" resultType="java.lang.Integer">
+        select count(1)
+        from s_venue v
+        where v.is_deleted = 0
+        <if test="vo != null and vo.venueName != null and vo.venueName != ''">
+            and v.name like concat('%', #{vo.venueName}, '%')
+        </if>
+        <if test="vo != null and vo.venueType != null">
+            and v.type = #{vo.venueType}
+        </if>
+        <if test="vo != null and vo.venueStatus != null">
+            and v.status = #{vo.venueStatus}
+        </if>
+    </select>
+
+    <!-- 首页：场馆评分摘要 page -->
+    <select id="venueSummaryPage" resultType="com.fxy.vo.VenueRatingSummaryVO">
+        select
+        v.id as venueId,
+        v.name as venueName,
+        v.type as venueType,
+        v.address as address,
+        ifnull(round(avg(r.rating), 1), 0) as avgRating,
+        ifnull(count(r.id), 0) as reviewCount
+        from s_venue v
+        left join s_review r
+        on r.venue_id = v.id
+        and r.is_deleted = 0
+        where v.is_deleted = 0
+        <if test="vo != null and vo.venueName != null and vo.venueName != ''">
+            and v.name like concat('%', #{vo.venueName}, '%')
+        </if>
+        <if test="vo != null and vo.venueType != null">
+            and v.type = #{vo.venueType}
+        </if>
+        <if test="vo != null and vo.venueStatus != null">
+            and v.status = #{vo.venueStatus}
+        </if>
+        group by v.id, v.name, v.type, v.address
+        order by avgRating desc, reviewCount desc, v.id asc
+        limit #{start}, #{pageSize}
+    </select>
+</mapper>
