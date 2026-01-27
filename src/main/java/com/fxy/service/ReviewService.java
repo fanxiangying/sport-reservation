@@ -8,4 +8,6 @@ public interface ReviewService {
     ResponseDTO page(ReviewVO vo);
     ResponseDTO adminDelete(Long id);
     ResponseDTO venueSummary(ReviewVO vo);
+    ResponseDTO adminPage(ReviewVO vo);
+
 }

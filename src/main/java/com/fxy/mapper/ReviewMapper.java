@@ -36,8 +36,13 @@ public interface ReviewMapper {
     int logicDelete(@Param("id") Long id);
     //首页展示
     Integer venueSummaryCount(@Param("vo") ReviewVO vo);
-
     List<VenueRatingSummaryVO> venueSummaryPage(@Param("vo") ReviewVO vo,
                                                 @Param("start") Integer start,
                                                 @Param("pageSize") Integer pageSize);
+    //管理员查询评价
+    Integer adminCount(@Param("vo") ReviewVO vo);
+    java.util.List<HashMap<String,Object>> adminPage(@Param("vo") ReviewVO vo,
+                                                     @Param("start") Integer start,
+                                                     @Param("pageSize") Integer pageSize);
+
 }

@@ -154,4 +154,84 @@
         order by avgRating desc, reviewCount desc, v.id asc
         limit #{start}, #{pageSize}
     </select>
+
+    <!-- 管理端：评价列表 count -->
+    <select id="adminCount" resultType="java.lang.Integer">
+        select count(1)
+        from s_review r
+        left join s_user u on u.id = r.user_id and u.is_deleted = 0
+        left join s_venue v on v.id = r.venue_id and v.is_deleted = 0
+        left join s_court c on c.id = r.court_id and c.is_deleted = 0
+        where r.is_deleted = 0
+        <if test="vo != null and vo.venueId != null">
+            and r.venue_id = #{vo.venueId}
+        </if>
+        <if test="vo != null and vo.userId != null">
+            and r.user_id = #{vo.userId}
+        </if>
+        <if test="vo != null and vo.rating != null">
+            and r.rating = #{vo.rating}
+        </if>
+        <if test="vo != null and vo.keyword != null and vo.keyword != ''">
+            and (r.content like concat('%', #{vo.keyword}, '%')
+            or u.nickname like concat('%', #{vo.keyword}, '%')
+            or v.name like concat('%', #{vo.keyword}, '%')
+            or c.name like concat('%', #{vo.keyword}, '%'))
+        </if>
+    </select>
+
+    <!-- 管理端：评价列表 page -->
+    <select id="adminPage" resultType="java.util.HashMap">
+        select
+        r.id,
+        r.reservation_id as reservationId,
+        r.user_id as userId,
+        u.nickname as nickname,
+        u.phone as phone,
+        r.venue_id as venueId,
+        v.name as venueName,
+        r.court_id as courtId,
+        c.name as courtName,
+        r.rating,
+        r.content,
+        r.create_time as createTime
+        from s_review r
+        left join s_user u on u.id = r.user_id and u.is_deleted = 0
+        left join s_venue v on v.id = r.venue_id and v.is_deleted = 0
+        left join s_court c on c.id = r.court_id and c.is_deleted = 0
+        where r.is_deleted = 0
+        <if test="vo != null and vo.venueId != null">
+            and r.venue_id = #{vo.venueId}
+        </if>
+        <if test="vo != null and vo.userId != null">
+            and r.user_id = #{vo.userId}
+        </if>
+        <if test="vo != null and vo.rating != null">
+            and r.rating = #{vo.rating}
+        </if>
+        <if test="vo != null and vo.keyword != null and vo.keyword != ''">
+            and (r.content like concat('%', #{vo.keyword}, '%')
+            or u.nickname like concat('%', #{vo.keyword}, '%')
+            or v.name like concat('%', #{vo.keyword}, '%')
+            or c.name like concat('%', #{vo.keyword}, '%'))
+        </if>
+
+        <choose>
+            <when test="vo.sort != null and vo.sort == 'timeAsc'">
+                order by r.create_time asc
+            </when>
+            <when test="vo.sort != null and vo.sort == 'ratingDesc'">
+                order by r.rating desc, r.create_time desc
+            </when>
+            <when test="vo.sort != null and vo.sort == 'ratingAsc'">
+                order by r.rating asc, r.create_time desc
+            </when>
+            <otherwise>
+                order by r.create_time desc
+            </otherwise>
+        </choose>
+
+        limit #{start}, #{pageSize}
+    </select>
+
 </mapper>

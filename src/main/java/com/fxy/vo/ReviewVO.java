@@ -28,4 +28,5 @@ public class ReviewVO {
     private String venueName;   // 场馆名模糊查询（可选）
     private Integer venueType;  // 场馆类型（可选，对应 s_venue.type）
     private Integer venueStatus;// 场馆状态（可选，对应 s_venue.status）
+    private String keyword; // 管理端模糊搜索：评价内容/用户昵称/场馆名/场地名
 }

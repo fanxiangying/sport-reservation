@@ -33,4 +33,10 @@ public class ReviewController {
     public ResponseDTO venueSummary(ReviewVO vo) {
         return reviewService.venueSummary(vo);
     }
+
+    @RequestMapping("/admin/page")
+    public ResponseDTO adminPage(ReviewVO vo) {
+        return reviewService.adminPage(vo);
+    }
+
 }

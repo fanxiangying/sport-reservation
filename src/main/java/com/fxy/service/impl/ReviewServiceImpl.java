@@ -113,4 +113,18 @@ public class ReviewServiceImpl implements ReviewService {
         data.put("list", list);
         return ResponseDTO.success(data);
     }
+
+    @Override
+    public ResponseDTO adminPage(ReviewVO vo) {
+        Integer currentPage = (vo == null || vo.getCurrentPage() == null) ? 1 : vo.getCurrentPage();
+        Integer pageSize = (vo == null || vo.getPageSize() == null) ? 10 : vo.getPageSize();
+        int start = (currentPage - 1) * pageSize;
+        int total = reviewMapper.adminCount(vo);
+        java.util.List<java.util.HashMap<String,Object>> list = reviewMapper.adminPage(vo, start, pageSize);
+        java.util.HashMap<String,Object> data = new java.util.HashMap<>();
+        data.put("total", total);
+        data.put("list", list);
+        return ResponseDTO.success(data);
+    }
+
 }
