@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.StatMapper">
+    <!--
+      预约统计口径：
+      默认只统计 status in (0,1,2)（待支付/已预约/已完成）
+      如果你要连取消/过期也算，把 in (0,1,2) 改成 in (0,1,2,3,4)
+    -->
+    <!-- 按日：slot_date -->
+    <select id="bookingTrendDay" resultType="java.util.HashMap">
+        select
+            date_format(r.slot_date, '%Y-%m-%d') as label,
+            count(1) as cnt
+        from s_reservation r
+        where r.is_deleted = 0
+          and r.status in (0,1,2)
+          and r.slot_date <![CDATA[>=]]> #{startDate}
+          and r.slot_date <![CDATA[<=]]> #{endDate}
+        group by date_format(r.slot_date, '%Y-%m-%d')
+        order by label asc
+    </select>
+
+    <!-- 按周：用 YEARWEEK(slot_date,1)（周一为一周开始） -->
+    <select id="bookingTrendWeek" resultType="java.util.HashMap">
+        select
+            concat(year(r.slot_date), '-W', lpad(week(r.slot_date, 1), 2, '0')) as label,
+            count(1) as cnt
+        from s_reservation r
+        where r.is_deleted = 0
+          and r.status in (0,1,2)
+          and r.slot_date <![CDATA[>=]]> #{startDate}
+          and r.slot_date <![CDATA[<=]]> #{endDate}
+        group by year(r.slot_date), week(r.slot_date, 1)
+        order by year(r.slot_date) asc, week(r.slot_date, 1) asc
+    </select>
+
+    <!-- 按月 -->
+    <select id="bookingTrendMonth" resultType="java.util.HashMap">
+        select
+            date_format(r.slot_date, '%Y-%m') as label,
+            count(1) as cnt
+        from s_reservation r
+        where r.is_deleted = 0
+          and r.status in (0,1,2)
+          and r.slot_date <![CDATA[>=]]> #{startDate}
+          and r.slot_date <![CDATA[<=]]> #{endDate}
+        group by date_format(r.slot_date, '%Y-%m')
+        order by label asc
+    </select>
+
+    <!-- Top 场馆预约排行（按预约数量） -->
+    <select id="topVenue" resultType="java.util.HashMap">
+        select
+            v.name as venueName,
+            count(r.id) as cnt
+        from s_reservation r
+                 left join s_venue v on v.id = r.venue_id and v.is_deleted = 0
+        where r.is_deleted = 0
+          and r.status in (0,1,2)
+          and r.slot_date <![CDATA[>=]]> #{startDate}
+          and r.slot_date <![CDATA[<=]]> #{endDate}
+        group by r.venue_id, v.name
+        order by cnt desc
+            limit #{topN}
+    </select>
+
+    <!-- 支付成功订单数：按 create_time 统计（也可以换成 pay_time） -->
+    <select id="paidOrderCount" resultType="java.lang.Integer">
+        select count(1)
+        from s_order o
+        where o.is_deleted = 0
+          and o.create_time <![CDATA[>=]]> concat(#{startDate}, ' 00:00:00')
+          and o.create_time <![CDATA[<=]]> concat(#{endDate}, ' 23:59:59')
+          and o.pay_status = 1
+    </select>
+
+    <!-- 未支付/失败订单数 -->
+    <select id="unpaidOrderCount" resultType="java.lang.Integer">
+        select count(1)
+        from s_order o
+        where o.is_deleted = 0
+          and o.create_time <![CDATA[>=]]> concat(#{startDate}, ' 00:00:00')
+          and o.create_time <![CDATA[<=]]> concat(#{endDate}, ' 23:59:59')
+          and (o.pay_status is null or o.pay_status <![CDATA[<>]]> 1)
+    </select>
+
+    <!-- 收入按日（pay_status=1，pay_time 不为空） -->
+    <select id="revenueTrendDay" resultType="java.util.HashMap">
+        select
+            date_format(o.pay_time, '%Y-%m-%d') as label,
+            ifnull(sum(o.amount), 0) as amt
+        from s_order o
+        where o.is_deleted = 0
+          and o.pay_status = 1
+          and o.pay_time is not null
+          and o.pay_time <![CDATA[>=]]> concat(#{startDate}, ' 00:00:00')
+          and o.pay_time <![CDATA[<=]]> concat(#{endDate}, ' 23:59:59')
+        group by date_format(o.pay_time, '%Y-%m-%d')
+        order by label asc
+    </select>
+
+    <!-- 收入按月 -->
+    <select id="revenueTrendMonth" resultType="java.util.HashMap">
+        select
+            date_format(o.pay_time, '%Y-%m') as label,
+            ifnull(sum(o.amount), 0) as amt
+        from s_order o
+        where o.is_deleted = 0
+          and o.pay_status = 1
+          and o.pay_time is not null
+          and o.pay_time <![CDATA[>=]]> concat(#{startDate}, ' 00:00:00')
+          and o.pay_time <![CDATA[<=]]> concat(#{endDate}, ' 23:59:59')
+        group by date_format(o.pay_time, '%Y-%m')
+        order by label asc
+    </select>
+
+</mapper>
