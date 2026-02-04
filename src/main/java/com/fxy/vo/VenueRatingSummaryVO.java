@@ -13,4 +13,5 @@ public class VenueRatingSummaryVO {
 
     private BigDecimal avgRating;   // 平均评分（1位小数）
     private Integer reviewCount;    // 评价数
+    private String coverUrl;
 }

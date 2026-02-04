@@ -142,25 +142,31 @@
 
     <select id="availableList" resultType="java.util.HashMap">
         select
-        id,
-        start_time as startTime,
-        end_time as endTime,
-        status,
-        lock_expire_time as lockExpireTime
-        from s_slot
-        where is_deleted = 0
-        and venue_id = #{venueId}
-        and court_id = #{courtId}
-        and slot_date = #{slotDate}
+        'NEW_SQL' as debugTag,
+        s.id,
+        s.start_time as startTime,
+        s.end_time as endTime,
+        s.status,
+        s.lock_expire_time as lockExpireTime
+        from s_slot s
+        inner join s_venue v on v.id = s.venue_id and v.is_deleted = 0
+        where s.is_deleted = 0
+        and s.venue_id = #{venueId}
+        and s.court_id = #{courtId}
+        and s.slot_date = #{slotDate}
+        -- ✅ 关键：营业时间过滤（9:00-21:00 就不会返回 8:00-9:00）
+        and s.start_time <![CDATA[>=]]> v.open_time
+        and s.end_time <![CDATA[<=]]> v.close_time
         and (
-        status = 1
-        or (status = 3 and lock_expire_time is not null and lock_expire_time <![CDATA[<]]> now())
+        s.status = 1
+        or (s.status = 3 and s.lock_expire_time is not null and s.lock_expire_time <![CDATA[<]]> now())
         <if test="includeLocked != null and includeLocked == 1">
-            or status = 3
+            or s.status = 3
         </if>
         )
-        order by start_time asc
+        order by s.start_time asc
     </select>
+
     <select id="getVenueOpenCloseTime" resultType="java.util.HashMap">
         select
             open_time as openTime,
@@ -173,23 +179,28 @@
 
     <select id="daySlotList" resultType="java.util.HashMap">
         select
-            id,
-            start_time as startTime,
-            end_time as endTime,
-            status,
-            lock_expire_time as lockExpireTime,
+            s.id,
+            s.start_time as startTime,
+            s.end_time as endTime,
+            s.status,
+            s.lock_expire_time as lockExpireTime,
             case
-                when status = 1 then 1
-                when status = 3 and lock_expire_time is not null and lock_expire_time <![CDATA[<]]> now() then 1
+                when s.status = 1 then 1
+                when s.status = 3 and s.lock_expire_time is not null and s.lock_expire_time <![CDATA[<]]> now() then 1
                 else 0
                 end as canBook
-        from s_slot
-        where is_deleted = 0
-          and venue_id = #{venueId}
-          and court_id = #{courtId}
-          and slot_date = #{slotDate}
-        order by start_time asc
+        from s_slot s
+                 inner join s_venue v on v.id = s.venue_id and v.is_deleted = 0
+        where s.is_deleted = 0
+          and s.venue_id = #{venueId}
+          and s.court_id = #{courtId}
+          and s.slot_date = #{slotDate}
+          -- ✅ 营业时间过滤：不返回 08-09 / 21-22（对 09-21 场馆）
+          and s.start_time <![CDATA[>=]]> v.open_time
+          and s.end_time <![CDATA[<=]]> v.close_time
+        order by s.start_time asc
     </select>
+
 
     <select id="countMatchVenueCourtDate" resultType="java.lang.Integer">
         select count(1)

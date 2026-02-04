@@ -1,8 +1,6 @@
 package com.fxy.service.impl;
 
 import com.fxy.dto.ResponseDTO;
-import com.fxy.mapper.OrderMapper;
-import com.fxy.mapper.ReservationMapper;
 import com.fxy.mapper.ReviewMapper;
 import com.fxy.service.ReviewService;
 import com.fxy.vo.ReviewVO;
@@ -108,11 +106,37 @@ public class ReviewServiceImpl implements ReviewService {
         Integer start = (currentPage - 1) * pageSize;
         Integer total = reviewMapper.venueSummaryCount(vo);
         List<VenueRatingSummaryVO> list = reviewMapper.venueSummaryPage(vo, start, pageSize);
+        if (list != null) {
+            for (VenueRatingSummaryVO item : list) {
+                item.setCoverUrl(getCoverUrlByVenueId(item.getVenueId()));
+            }
+        }
         HashMap<String, Object> data = new HashMap<>();
         data.put("total", total == null ? 0 : total);
         data.put("list", list);
         return ResponseDTO.success(data);
     }
+
+    private String getCoverUrlByVenueId(Long venueId) {
+        if (venueId == null) return "/venue/venue_citizen.jpg";
+        switch (venueId.intValue()) {
+            case 1: // 体育中心篮球馆
+                return "/venue/venue_basketball.jpg";
+            case 2: // 全民健身羽毛球馆
+                return "/venue/venue_badminton.jpg";
+            case 3: // 城市网球馆
+                return "/venue/venue_tennis.jpg";
+            case 4: // 大学体育馆
+                return "/venue/venue_university.jpg";
+            case 5:
+                return "/venue/venue_citizen.jpg";
+            case 6:
+                return "/venue/venue_younger.jpg";
+            default:
+                return "/venue/venue_tennis_center.jpg";
+        }
+    }
+
 
     @Override
     public ResponseDTO adminPage(ReviewVO vo) {

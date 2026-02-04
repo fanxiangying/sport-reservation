@@ -10,7 +10,7 @@ public class ReservationExpireJob {
     @Autowired
     private ReservationService reservationService;
     // 每 20 秒跑一次（测试更快看到效果）
-    //@Scheduled(fixedDelay = 20000)
+    @Scheduled(fixedDelay = 60000)
     public void run() {
         // 先测试 1 分钟
         reservationService.expireUnpaidReservations(10);
