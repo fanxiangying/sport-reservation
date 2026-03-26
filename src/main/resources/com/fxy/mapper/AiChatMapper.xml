@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.AiChatMapper">
+    <!-- 某运动类型有哪些场馆 -->
+    <select id="selectVenuesByCourtType" resultType="com.fxy.vo.VenueSimpleVO">
+        SELECT DISTINCT
+            v.id AS venueId,
+            v.name AS venueName,
+            v.address
+        FROM s_venue v
+                 JOIN s_court c ON c.venue_id = v.id
+        WHERE v.is_deleted = 0
+          AND c.is_deleted = 0
+          AND c.type = #{courtType}
+        ORDER BY v.id ASC
+    </select>
+
+    <!-- 评分TOP：基于 s_review 聚合 -->
+    <select id="selectTopRatedVenues" resultType="com.fxy.vo.VenueRatingSummaryVO">
+        SELECT
+            r.venue_id AS venueId,
+            v.name AS venueName,
+            ROUND(AVG(r.rating), 1) AS avgRating,
+            COUNT(1) AS reviewCount
+        FROM s_review r
+                 JOIN s_venue v ON v.id = r.venue_id
+        WHERE r.is_deleted = 0
+          AND v.is_deleted = 0
+        GROUP BY r.venue_id, v.name
+        ORDER BY avgRating DESC, reviewCount DESC
+            LIMIT #{limit}
+    </select>
+
+    <!-- 场馆列表（可选） -->
+    <select id="selectAllVenues" resultType="com.fxy.vo.VenueSimpleVO">
+        SELECT
+            v.id AS venueId,
+            v.name AS venueName,
+            v.address
+        FROM s_venue v
+        WHERE v.is_deleted = 0
+        ORDER BY v.id ASC
+            LIMIT #{limit}
+    </select>
+</mapper>
