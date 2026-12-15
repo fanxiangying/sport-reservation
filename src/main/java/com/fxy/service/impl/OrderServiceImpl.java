@@ -125,6 +125,9 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.getPayableOrder(orderNo, userId);
     }
 
+    /**
+     * 支付宝支付成功回调（核心事务逻辑）
+     */
     @Override
     @org.springframework.transaction.annotation.Transactional
     public void handleAlipaySuccess(String orderNo, String tradeNo, String totalAmount) {
@@ -156,8 +159,11 @@ public class OrderServiceImpl implements OrderService {
         System.out.println("confirmByReservationId rows=" + c + ", reservationId=" + reservationId);
     }
 
+    /**
+     * 同步return回调处理（项目采用的简化支付方案）
+     */
     @Override
-    @Transactional // 建议保留，保证订单与预约同时成功（你不想用也可以删，但不推荐）
+    @Transactional // 保证订单与预约同时成功
     public void markPaidByReturn(String orderNo) {
         if (!StringUtils.hasText(orderNo)) return;
         // 1) 查订单

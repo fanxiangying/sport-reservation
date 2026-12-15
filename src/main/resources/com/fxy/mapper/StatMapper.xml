@@ -61,7 +61,7 @@
           and r.slot_date <![CDATA[>=]]> #{startDate}
           and r.slot_date <![CDATA[<=]]> #{endDate}
         group by r.venue_id, v.name
-        order by cnt desc
+        order by cnt
             limit #{topN}
     </select>
 

@@ -5,7 +5,7 @@
     <insert id="insert">
         insert into s_user
         (account,phone,password,real_name,nickname,status,is_deleted,create_time,update_time)
-        values(#{account},#{phone},#{password},#{realName},#{nickname},1,0,now(),now())
+        values(#{account},#{phone},#{pwd},#{realName},#{nickname},1,0,now(),now())
     </insert>
 
     <select id="login" resultType="com.fxy.pojo.User">

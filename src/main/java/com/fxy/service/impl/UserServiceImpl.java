@@ -61,14 +61,9 @@ public class UserServiceImpl implements UserService {
         }
         // 5. 密码加密（与你登录逻辑一致）
         String pwdMd5 = Md5.getString(userVO.getPwd());
+        userVO.setPwd(pwdMd5);
         // 6. 写入数据库
-        int res = userMapper.insert(
-                userVO.getAccount(),
-                userVO.getPhone(),
-                pwdMd5,
-                userVO.getRealName(),
-                userVO.getNickname()
-        );
+        int res = userMapper.insert(userVO);
         if (res > 0) {
             return ResponseDTO.success();
         }
@@ -192,6 +187,9 @@ public class UserServiceImpl implements UserService {
         return ResponseDTO.success(data);
     }
 
+    /**
+     * 修改用户状态（启用/禁用）
+     */
     @Override
     public ResponseDTO updateStatus(Long id, Integer status) {
         if (id == null || status == null) return ResponseDTO.error("参数错误");
@@ -206,6 +204,9 @@ public class UserServiceImpl implements UserService {
         return rows > 0 ? ResponseDTO.success() : ResponseDTO.error("删除失败");
     }
 
+    /**
+     * 管理员修改用户信息
+     */
     @Override
     public ResponseDTO updateByAdmin(UserVO vo) {
         if (vo == null || vo.getId() == null) return ResponseDTO.error("参数错误");

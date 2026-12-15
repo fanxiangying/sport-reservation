@@ -70,11 +70,14 @@ public class AiChatServiceImpl implements AiChatService {
         return "提供【" + sportName + "】的场馆有：" + names + "。" + more;
     }
 
+    /**查询评分最高的场馆*/
     private String replyTopRatedVenues(int limit) {
+        // 查询评分统计（平均分 + 评论数）
         List<VenueRatingSummaryVO> list = aiChatMapper.selectTopRatedVenues(limit);
         if (list == null || list.isEmpty()) {
             return "目前评价数据较少，暂时无法统计评分排行。";
         }
+        // 拼接结果
         String result = list.stream()
                 .map(v -> v.getVenueName()
                         + "（均分" + safe(v.getAvgRating()) + "，" + safeInt(v.getReviewCount()) + "条）")
@@ -82,6 +85,9 @@ public class AiChatServiceImpl implements AiChatService {
         return "当前评分较高的场馆有：" + result + "。";
     }
 
+    /**
+     * 查询全部场馆（简要列表）
+     */
     private String replyAllVenues(int limit) {
         List<VenueSimpleVO> list = aiChatMapper.selectAllVenues(limit);
         if (list == null || list.isEmpty()) {
@@ -93,6 +99,9 @@ public class AiChatServiceImpl implements AiChatService {
         return "目前场馆有：" + names + "。";
     }
 
+    /**
+     * 帮助提示
+     */
     private String help() {
         return "你可以问我：\n"
                 + "1）我要篮球场 / 羽毛球场 / 网球场\n"
@@ -101,6 +110,9 @@ public class AiChatServiceImpl implements AiChatService {
                 + "4）怎么预约/怎么取消/怎么支付/怎么评价";
     }
 
+    /**
+     * 解析用户输入中的场地类型（关键词识别）
+     */
     private Integer parseCourtType(String q) {
         // 你也可以再加“足球/游泳”等
         if (q.contains("篮球")) return COURT_TYPE_BASKETBALL;
@@ -109,6 +121,9 @@ public class AiChatServiceImpl implements AiChatService {
         return null;
     }
 
+    /**
+     * 场地类型 → 中文名称
+     */
     private String courtTypeName(int type) {
         if (type == COURT_TYPE_BASKETBALL) return "篮球";
         if (type == COURT_TYPE_BADMINTON) return "羽毛球";
@@ -116,6 +131,9 @@ public class AiChatServiceImpl implements AiChatService {
         return "运动";
     }
 
+    /**
+     * 判断是否包含任意关键词（工具方法）
+     */
     private boolean containsAny(String text, String... keys) {
         for (String k : keys) {
             if (text.contains(k)) return true;
@@ -123,11 +141,17 @@ public class AiChatServiceImpl implements AiChatService {
         return false;
     }
 
+    /**
+     * BigDecimal安全处理（保留1位小数）
+     */
     private String safe(BigDecimal v) {
         if (v == null) return "0.0";
         return v.setScale(1, BigDecimal.ROUND_HALF_UP).toPlainString();
     }
 
+    /**
+     * Integer安全处理
+     */
     private int safeInt(Integer v) {
         return v == null ? 0 : v;
     }

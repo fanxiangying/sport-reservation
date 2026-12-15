@@ -16,11 +16,7 @@ public interface UserMapper {
     //账号查重
     User selectByAccount(@Param("account") String account);
     //插入一条用户信息(注册)
-    int insert(@Param("account") String account,
-               @Param("phone") String phone,
-               @Param("password") String password,
-               @Param("realName") String realName,
-               @Param("nickname") String nickname);
+    int insert(UserVO userVO);
 
     //改密码,改资料
     HashMap<String, Object> getById(@Param("id") Integer id);

@@ -98,6 +98,9 @@ public class ReviewServiceImpl implements ReviewService {
         return rows > 0 ? ResponseDTO.success() : ResponseDTO.error("删除失败");
     }
 
+    /**
+     * 场馆评分汇总（用于首页“高评分推荐”）
+     */
     @Override
     public ResponseDTO venueSummary(ReviewVO vo) {
         if (vo == null) vo = new ReviewVO();
@@ -117,6 +120,9 @@ public class ReviewServiceImpl implements ReviewService {
         return ResponseDTO.success(data);
     }
 
+    /**
+     * 根据场馆ID返回封面图（简单映射）
+     */
     private String getCoverUrlByVenueId(Long venueId) {
         if (venueId == null) return "/venue/venue_citizen.jpg";
         switch (venueId.intValue()) {

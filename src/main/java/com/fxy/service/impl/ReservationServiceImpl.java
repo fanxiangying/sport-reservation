@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
@@ -30,6 +31,14 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     @Transactional
     public ResponseDTO create(ReservationVO vo) {
+        // ===== 新增：预约日期限制（未来7天内）=====
+        LocalDate slotDate = LocalDate.parse(vo.getSlotDate());
+        LocalDate today = LocalDate.now();
+        LocalDate maxDate = today.plusDays(7);
+
+        if (slotDate.isBefore(today) || slotDate.isAfter(maxDate)) {
+            return ResponseDTO.error("只能预约未来7天内的时间");
+        }
         // ========== 0. 参数校验 ==========
         if (vo == null) return ResponseDTO.error("参数不能为空");
         if (vo.getUserId() == null) return ResponseDTO.error("userId不能为空");

@@ -38,15 +38,12 @@ public class AlipayController {
         if (vo == null || vo.getOrderNo() == null || vo.getUserId() == null) {
             return ResponseDTO.error("orderNo/userId不能为空");
         }
-
         // 1) 查订单（必须属于当前用户且未支付）
         HashMap<String, Object> order = orderService.getPayableOrder(vo.getOrderNo(), vo.getUserId());
         if (order == null) return ResponseDTO.error("订单不存在或不可支付");
-
         String orderNo = order.get("orderNo").toString();
         String amount = order.get("amount").toString();
         String subject = "体育场馆预约订单-" + orderNo;
-
         // 2) 创建 client（你用应用公钥也行：方案B不会触发查单验签）
         AlipayClient alipayClient = new DefaultAlipayClient(
                 GATEWAY_URL,
@@ -57,18 +54,15 @@ public class AlipayController {
                 alipayConfig.getAlipayPublicKey(), // 你填应用公钥也可以（但不要再用查单/验签）
                 SIGN_TYPE
         );
-
         // 3) 下单请求：只设置 returnUrl，不设置 notifyUrl
         AlipayTradePagePayRequest request = new AlipayTradePagePayRequest();
         request.setReturnUrl(alipayConfig.getReturnUrl());
-
         JSONObject bizContent = new JSONObject();
         bizContent.put("out_trade_no", orderNo);
         bizContent.put("total_amount", amount);
         bizContent.put("subject", subject);
         bizContent.put("product_code", "FAST_INSTANT_TRADE_PAY");
         request.setBizContent(bizContent.toJSONString());
-
         try {
             String form = alipayClient.pageExecute(request).getBody();
             return ResponseDTO.success(form);
@@ -87,12 +81,10 @@ public class AlipayController {
         String orderNo = request.getParameter("out_trade_no");
         String tradeNo = request.getParameter("trade_no");
         String totalAmount = request.getParameter("total_amount");
-
         System.out.println("=== Alipay return ===");
         System.out.println("orderNo=" + orderNo);
         System.out.println("tradeNo=" + tradeNo);
         System.out.println("totalAmount=" + totalAmount);
-
         try {
             if (orderNo != null && orderNo.trim().length() > 0) {
                 orderService.handleAlipaySuccess(orderNo.trim(), tradeNo, totalAmount);

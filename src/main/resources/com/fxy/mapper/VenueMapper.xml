@@ -22,6 +22,9 @@
             <if test="vo.closeTime != null and vo.closeTime != ''">
                 close_time = #{vo.closeTime},
             </if>
+            <if test="vo.status != null and vo.status != ''">
+                status = #{vo.status},
+            </if>
             update_time = now()
         </set>
         where id = #{vo.id}

@@ -19,12 +19,17 @@ import java.util.Map;
 public class SlotServiceImpl implements SlotService {
     @Autowired
     private SlotMapper slotMapper;
+    /**
+     * 分页查询时间段
+     */
     @Override
     public ResponseDTO list(SlotVO vo) {
         Integer currentPage = (vo.getCurrentPage() == null || vo.getCurrentPage() < 1) ? 1 : vo.getCurrentPage();
         Integer pageSize = (vo.getPageSize() == null || vo.getPageSize() < 1) ? 20 : vo.getPageSize();
         int start = (currentPage - 1) * pageSize;
+        // 查询总数
         Integer total = slotMapper.queryCount(vo);
+        // 查询列表
         List<SlotVO> list = slotMapper.list(vo, start, pageSize);
         SlotVO res = new SlotVO();
         res.setTotal(total);
@@ -32,6 +37,9 @@ public class SlotServiceImpl implements SlotService {
         return ResponseDTO.success(res);
     }
 
+    /**
+     * 新增时间段（单个）
+     */
     @Override
     public ResponseDTO add(SlotVO vo) {
         if (vo == null) {
@@ -66,6 +74,9 @@ public class SlotServiceImpl implements SlotService {
         return rows > 0 ? ResponseDTO.success() : ResponseDTO.error("新增失败");
     }
 
+    /**
+     * 修改时间段
+     */
     @Override
     public ResponseDTO update(SlotVO vo) {
         if (vo == null || vo.getId() == null) return ResponseDTO.error("id不能为空");
@@ -111,6 +122,9 @@ public class SlotServiceImpl implements SlotService {
         return rows > 0 ? ResponseDTO.success() : ResponseDTO.error("修改失败");
     }
 
+    /**
+     * 删除时间段（逻辑删除）
+     */
     @Override
     public ResponseDTO delete(Long id) {
         if (id == null) return ResponseDTO.error("id不能为空");
@@ -118,6 +132,9 @@ public class SlotServiceImpl implements SlotService {
         return rows > 0 ? ResponseDTO.success() : ResponseDTO.error("删除失败（不存在或已删除）");
     }
 
+    /**
+     * 批量生成时间段
+     */
     @Override
     public ResponseDTO generate(SlotVO vo) {
         if (vo == null) return ResponseDTO.error("参数不能为空");
@@ -222,6 +239,9 @@ public class SlotServiceImpl implements SlotService {
         return ResponseDTO.success(data);
     }
 
+    /**
+     * 查询某天可预约时间段
+     */
     @Override
     public ResponseDTO availableList(SlotVO vo) {
         if (vo == null) return ResponseDTO.error("参数不能为空");
@@ -234,6 +254,9 @@ public class SlotServiceImpl implements SlotService {
         return ResponseDTO.success(list);
     }
 
+    /**
+     * 释放过期锁（并发控制）
+     */
     @Override
     public ResponseDTO unlockExpired() {
         String nowTime = LocalDateTime.now().toString().replace("T", " ");

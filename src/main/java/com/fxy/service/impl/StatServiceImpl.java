@@ -16,6 +16,9 @@ public class StatServiceImpl implements StatService {
     @Autowired
     private StatMapper statMapper;
 
+    /**
+     * 预约趋势统计（折线图
+     */
     @Override
     public ResponseDTO bookingTrend(String rangeType, String startDate, String endDate) {
         if (rangeType == null || rangeType.trim().isEmpty()) rangeType = "day";
@@ -40,6 +43,9 @@ public class StatServiceImpl implements StatService {
         return ResponseDTO.success(vo);
     }
 
+    /**
+     * 热门场馆排行（柱图
+     */
     @Override
     public ResponseDTO topVenue(String startDate, String endDate, Integer topN) {
         List<HashMap> rows = statMapper.topVenue(startDate, endDate, topN);
@@ -55,6 +61,9 @@ public class StatServiceImpl implements StatService {
         return ResponseDTO.success(vo);
     }
 
+    /**
+     * 支付比例统计（饼图
+     */
     @Override
     public ResponseDTO payRatio(String startDate, String endDate) {
         Integer paid = statMapper.paidOrderCount(startDate, endDate);
@@ -65,6 +74,9 @@ public class StatServiceImpl implements StatService {
         return ResponseDTO.success(vo);
     }
 
+    /**
+     * 收入趋势统计（折线图
+     */
     @Override
     public ResponseDTO revenueTrend(String rangeType, String startDate, String endDate) {
         if (rangeType == null || rangeType.trim().isEmpty()) rangeType = "day";

@@ -21,5 +21,5 @@ alipay:
   #支付宝公钥
   alipayPublicKey: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAgu/vcvrZv363HqdeIYF+PViHgTXtjCa/SKOlqKmpnls4jakp6zlDy032bo2TzdnkKYMz/CnnjteIs8ISSwymwS8bOzCT+WsOkOtzVg9JzoJi+tCWkUpgkgR5T1tQx1L/N/e5IFei962xOcrKC2FIsBT7ugAo1WdF1kL09wNnb2/vcTMPLUnami9oRD+kC/q+/DCQoxOss96gVTTiBq5bwYrU6XTb954T5gfQzD2/Bc/2PjDwrCdTAS5NjUqkG4p1IXSkEPE9CZrJNJB1o7oNEm4rFO64Q5HmJ9imyt6bbzAKIokUcxp2u5pWRoLbfiPYpjik7copyoARooz81F4niwIDAQAB
   #内网穿透地址
-  notifyUrl: http://ya479a75.natappfree.cc/alipay/notify
+  notifyUrl: http://v9e9348c.natappfree.cc/alipay/notify
   returnUrl: http://localhost:7070/alipay/return
